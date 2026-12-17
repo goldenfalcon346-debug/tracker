@@ -1,0 +1,2655 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Telecom Site Rollout & SLA Delay Tracker</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#5b2c91" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+    .modal-backdrop { background-color: rgba(15, 23, 42, 0.55); backdrop-filter: blur(2px); }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    /* ===== Brand theme (logo purple) ===== */
+    :root { --brand:#5b2c91; --brand-dark:#3d1d63; --brand-deep:#1f0d38; --brand-soft:#f4effa; }
+    body {
+      background-color: #f5f1fa;
+      background-image:
+        radial-gradient(1100px 520px at 90% -8%, rgba(91,44,145,.11), transparent 62%),
+        radial-gradient(900px 520px at -8% 108%, rgba(91,44,145,.09), transparent 62%);
+      background-attachment: fixed;
+    }
+    /* Logo watermark across the whole page, behind all data */
+    body::before {
+      content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background: var(--logo-url) center / min(88vmin, 960px) no-repeat;
+      opacity: .07;
+    }
+    main, footer { position: relative; z-index: 1; }
+    header.bg-slate-900 {
+      background: linear-gradient(100deg, var(--brand-deep) 0%, var(--brand-dark) 55%, var(--brand) 100%);
+      border-bottom: 3px solid rgba(255,255,255,.14);
+    }
+    /* Data cards sit on top of the watermark: soft frosted white with a purple-tinted shadow */
+    #kpiCards > div, #kpiCardsAcc > div, #sitesContainer > div, main > div.bg-white {
+      background-color: rgba(255,255,255,.88) !important;
+      backdrop-filter: blur(3px);
+      border-color: rgba(91,44,145,.16);
+      box-shadow: 0 1px 2px rgba(31,13,56,.06), 0 6px 18px rgba(91,44,145,.08);
+    }
+    /* Accent colors: blue -> brand purple (red / green delay colors are kept on purpose) */
+    body .bg-blue-600 { background-color: var(--brand); }
+    body .hover\:bg-blue-700:hover, body .hover\:bg-blue-500:hover { background-color: var(--brand-dark); }
+    body .bg-blue-100 { background-color: #ece3f7; }
+    body .text-blue-800 { color: var(--brand-dark); }
+    body .hover\:text-blue-600:hover { color: var(--brand); }
+    body .hover\:bg-blue-50:hover { background-color: var(--brand-soft); }
+    body .focus\:ring-blue-500:focus { --tw-ring-color: rgba(91,44,145,.55); }
+    body .focus\:border-blue-500:focus { border-color: var(--brand); }
+    ::-webkit-scrollbar-thumb { background: #c9b6e2; }
+    ::-webkit-scrollbar-track { background: #f1ecf8; }
+    /* Login screen: full-page brand background + large logo watermark */
+    #loginOverlay {
+      background:
+        radial-gradient(900px 500px at 15% 10%, rgba(139,92,200,.35), transparent 60%),
+        linear-gradient(135deg, #140724 0%, #2b1150 55%, #4a2377 100%);
+    }
+    #loginOverlay::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background: var(--logo-url) center / min(96vmin, 1000px) no-repeat;
+      opacity: .17;
+    }
+    #loginOverlay > div { position: relative; background: rgba(255,255,255,.96); box-shadow: 0 25px 60px rgba(0,0,0,.45); }
+    /* ===== KPI hover dropdown (site codes) ===== */
+    #kpiCards > div.kpi, #kpiCardsAcc > div.kpi { position: relative; cursor: default; }
+    #kpiCards > div.kpi:hover, #kpiCards > div.kpi.open, #kpiCardsAcc > div.kpi:hover, #kpiCardsAcc > div.kpi.open { z-index: 60; }
+    .kpi-dd { display: none; position: absolute; top: 100%; left: 0; min-width: 100%; width: max-content; max-width: 260px; padding-top: 8px; z-index: 60; }
+    .kpi:hover .kpi-dd, .kpi.open .kpi-dd { display: block; animation: kpiDrop .16s ease-out; }
+    @keyframes kpiDrop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+    .kpi-dd-panel { background: #fff; border: 1px solid rgba(91,44,145,.25); border-radius: 12px; overflow: hidden;
+      box-shadow: 0 18px 40px rgba(31,13,56,.28), 0 2px 6px rgba(91,44,145,.12); }
+    .kpi-dd-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 12px;
+      background: linear-gradient(100deg, var(--brand-deep), var(--brand)); color: #fff; font-size: 11px; font-weight: 600; letter-spacing: .03em; }
+    .kpi-dd-count { background: rgba(255,255,255,.2); border-radius: 999px; padding: 1px 8px; font-weight: 700; }
+    .kpi-dd-list { max-height: 224px; overflow-y: auto; padding: 4px; }
+    .kpi-dd-item { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 6px 8px; border-radius: 8px;
+      font-size: 12px; font-weight: 600; color: #1e293b; background: transparent; border: 0; cursor: pointer; }
+    .kpi-dd-item:hover { background: var(--brand-soft); color: var(--brand-dark); }
+    .kpi-dd-item i { width: 7px; height: 7px; border-radius: 999px; flex: none; }
+    .kpi-dd-empty { padding: 12px; text-align: center; font-size: 11px; color: #94a3b8; }
+    @media (max-width: 639px) { #kpiCards > div.kpi:nth-child(even) .kpi-dd, #kpiCardsAcc > div.kpi:nth-child(even) .kpi-dd { left: auto; right: 0; } }
+    @media (min-width: 640px) and (max-width: 1023px) { #kpiCards > div.kpi:nth-child(3n) .kpi-dd, #kpiCardsAcc > div.kpi:nth-child(3n) .kpi-dd { left: auto; right: 0; } }
+    @media (min-width: 1024px) { #kpiCards > div.kpi:nth-last-child(-n+2) .kpi-dd, #kpiCardsAcc > div.kpi:last-child .kpi-dd { left: auto; right: 0; } }
+    /* Acceptance tab (inside a site card) reuses the same dropdown look */
+    .has-dd { position: relative; cursor: default; }
+    .has-dd:hover .kpi-dd, .has-dd.open .kpi-dd { display: block; animation: kpiDrop .16s ease-out; }
+    .has-dd .kpi-dd { min-width: 240px; }
+    #sitesContainer > div { position: relative; }
+    #sitesContainer > div:hover { z-index: 60; }
+    .notes-tab { margin-left: auto; cursor: pointer; }
+    .notes-tab .kpi-dd { left: auto; right: 0; }
+    .notes-tab:hover > div.notes-chip { filter: brightness(.97); }
+    .acc-row { display: flex; justify-content: space-between; gap: 24px; padding: 6px 12px; font-size: 12px; border-top: 1px solid #f1f5f9; }
+    .acc-row:first-child { border-top: 0; }
+    /* ===== KPI rows (Rollout / Acceptance) ===== */
+    .kpi-row-title { display: flex; align-items: center; gap: 8px; margin: 0 0 8px 2px; font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+    .kpi-row-title i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+    .kpi-roll { border-top: 3px solid var(--brand) !important; }
+    .kpi-acc { border-top: 3px solid #0d9488 !important; }
+
+    /* ===== Landing overview screen ===== */
+    #landing { background: radial-gradient(900px 500px at 12% 8%, rgba(139,92,200,.35), transparent 60%), linear-gradient(135deg, #140724 0%, #2b1150 55%, #4a2377 100%); }
+    #landing::before { content: ''; position: fixed; inset: 0; pointer-events: none; background: var(--logo-url) center / min(96vmin, 1000px) no-repeat; opacity: .10; }
+    .lp-card { background: rgba(255,255,255,.96); border-radius: 16px; box-shadow: 0 12px 32px rgba(10,3,24,.38); }
+    .lp-stat { position: relative; padding: 16px 16px 14px; }
+    .lp-stat:hover { z-index: 30; }
+    .lp-stat::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 5px; background: var(--c); border-radius: 16px 16px 0 0; }
+    .lp-bar { height: 14px; border-radius: 999px; background: #eee9f5; overflow: hidden; }
+    .lp-bar > div { height: 100%; border-radius: 999px; }
+    .lp-escape-bar { position: sticky; bottom: 0; padding: 18px 16px 22px; text-align: center; background: linear-gradient(to top, rgba(20,7,36,.96), rgba(20,7,36,0)); }
+    .lp-escape { display: inline-flex; align-items: center; gap: 10px; padding: 12px 34px; border-radius: 999px; background: #fff; color: var(--brand-dark); font-weight: 800; font-size: 14px; letter-spacing: .04em; box-shadow: 0 8px 24px rgba(0,0,0,.4); transition: transform .15s, box-shadow .15s; }
+    .lp-escape:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(0,0,0,.5); }
+    .lp-escape kbd { font-size: 10px; padding: 2px 6px; border-radius: 5px; background: var(--brand-soft); color: var(--brand); font-weight: 700; }
+    .lp-escape-bar { display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .lp-escape-bar .lp-escape { height: 42px; padding: 0 26px; font-size: 13px; margin: 0; }
+    .lp-escape-bar .lp-print { width: 42px; padding: 0; justify-content: center; }
+    .lp-escape-bar svg { width: 17px; height: 17px; }
+    .lp-dd summary { cursor: pointer; font-size: 11px; font-weight: 700; color: var(--c); list-style: none; }
+    .lp-dd summary::-webkit-details-marker { display: none; }
+    .lp-dd-list { position: absolute; left: 0; right: 0; top: 100%; margin-top: -2px; z-index: 40; max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; border: 1px solid rgba(148,163,184,.45); border-radius: 12px; background: rgba(255,255,255,.88); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 14px 30px rgba(10,3,24,.35); }
+    .lp-dd-list button { text-align: left; padding: 6px 10px; font-size: 12px; font-weight: 600; color: #334155; border-bottom: 1px solid #f1f5f9; }
+    .lp-dd-list button:hover { background: var(--brand-soft); color: var(--brand-dark); }
+    @media print {
+      body > *:not(#landing) { display: none !important; }
+      body { overflow: visible !important; }
+      #landing { position: static !important; overflow: visible !important; height: auto !important; }
+      #landing::before { position: absolute; }
+      .lp-escape-bar { display: none !important; }
+      .lp-dd { display: none !important; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      @page { size: A4 landscape; margin: 8mm; }
+    }
+    .acc-row span { color: #64748b; }
+    .acc-row strong { color: #0f172a; text-align: right; }
+    /* ===== Acceptance modal ===== */
+    .acc-opt { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 10px 14px; border: 2px solid #e2e8f0;
+      border-radius: 12px; background: #fff; color: #334155; cursor: pointer; transition: all .15s; }
+    .acc-opt:hover { border-color: #c9b6e2; background: var(--brand-soft); }
+    .acc-opt-on { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-dark); box-shadow: 0 0 0 3px rgba(91,44,145,.12); }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+  <!-- Landing overview (shown once after login) -->
+  <div id="landing" class="fixed inset-0 z-[45] hidden overflow-y-auto">
+    <div class="min-h-full flex flex-col relative">
+      <div class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
+        <div class="flex items-center gap-4 text-white">
+          <img data-logo alt="Company logo" class="w-14 h-14 rounded-full ring-2 ring-white/25 shadow-lg shrink-0" />
+          <div>
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Site Rollout Overview</h1>
+            <p id="landingSubtitle" class="text-xs sm:text-sm text-purple-200 mt-0.5"></p>
+          </div>
+        </div>
+        <div id="landingBody" class="space-y-6"></div>
+      </div>
+      <div class="lp-escape-bar">
+        <button onclick="screenshotLanding()" class="lp-escape lp-print" title="Save the dashboard as an image" aria-label="Dashboard screenshot">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h1.5l1.2-2h8.6l1.2 2H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        </button>
+        <button onclick="hideLanding()" class="lp-escape" title="Go to the main data">
+          Escape <span aria-hidden="true">&rsaquo;</span> <kbd>Esc</kbd>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="loginOverlay" class="fixed inset-0 z-[100] bg-slate-900 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-sm">
+      <div class="flex justify-center mb-4">
+        <img data-logo alt="Company logo" class="w-20 h-20 drop-shadow-md" />
+      </div>
+      <h1 class="text-xl font-bold text-slate-800 mb-1 text-center">Site Rollout Tracker</h1>
+      <p class="text-sm text-slate-500 mb-5 text-center">Sign in to continue</p>
+      <input id="loginEmail" name="email" type="email" placeholder="Email" autocomplete="username" autocapitalize="none" spellcheck="false" class="w-full border border-slate-300 rounded-lg px-3 py-2 mb-3 text-sm outline-none focus:border-blue-500">
+      <input id="loginPassword" name="password" type="password" placeholder="Password" autocomplete="current-password" class="w-full border border-slate-300 rounded-lg px-3 py-2 mb-3 text-sm outline-none focus:border-blue-500">
+      <div id="loginError" class="text-xs text-red-600 mb-3 hidden"></div>
+      <button id="loginBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg py-2 text-sm">Sign in</button>
+    </div>
+  </div>
+  <button id="signOutBtn" class="fixed bottom-5 left-5 z-40 hidden bg-slate-800 text-white text-xs px-3 py-2 rounded-lg opacity-70 hover:opacity-100">Sign out</button>
+
+
+  <!-- Top Navbar -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <img data-logo alt="Company logo" class="w-11 h-11 rounded-full ring-2 ring-white/20 shadow-lg shrink-0" />
+        <div>
+          <h1 class="text-lg font-bold tracking-tight">Telecom Site Rollout & SLA Tracker</h1>
+          <p class="text-xs text-slate-400">Two-Stage Timeline (CGA &rarr; Start &rarr; Finish) &amp; Penalty Calculator</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="downloadTemplate()" class="px-3 py-2 text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg transition flex items-center gap-1.5" title="Download Excel Import Template">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          Sample Template
+        </button>
+
+        <label class="px-3 py-2 text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg cursor-pointer transition flex items-center gap-1.5 shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+          Import Excel
+          <input type="file" id="excelImportInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelImport(event)" />
+        </label>
+
+        <button onclick="exportFullData()" class="px-3 py-2 text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg transition flex items-center gap-1.5 shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          Export Full Report
+        </button>
+
+        <button onclick="showLanding(true)" class="px-3 py-2 text-xs font-semibold bg-white/10 hover:bg-white/20 text-white rounded-lg transition flex items-center gap-1.5 border border-white/20" title="Back to the overview screen">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/><path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/></svg>
+          Overview
+        </button>
+
+        <button onclick="openNotifyModal()" class="px-3 py-2 text-xs font-semibold bg-white/10 hover:bg-white/20 text-white rounded-lg transition flex items-center gap-1.5 border border-white/20" title="Phone notifications">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2a2 2 0 01-.6 1.4L4 17h5m6 0a3 3 0 11-6 0"/></svg>
+          Notifications
+        </button>
+
+        <button onclick="openAddSiteModal()" class="px-3.5 py-2 text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition flex items-center gap-1.5 shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          Add Site
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- KPI Summary Cards -->
+    <div class="space-y-4">
+      <div>
+        <div class="kpi-row-title" style="color:var(--brand-dark)"><i style="background:var(--brand)"></i>Rollout</div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3" id="kpiCards"></div>
+      </div>
+      <div>
+        <div class="kpi-row-title" style="color:#0f766e"><i style="background:#0d9488"></i>Acceptance</div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3" id="kpiCardsAcc"></div>
+      </div>
+    </div>
+
+    <!-- Search & Filter Bar -->
+    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+      <div class="relative flex-1">
+        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        </span>
+        <input type="text" id="searchInput" oninput="renderSites()" placeholder="Search by Site ID..." class="w-full pl-9 pr-4 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="statusFilter" onchange="renderSites()" class="text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <option value="ALL">All Statuses</option>
+          <option value="PRE_START">Pre-Start (CGA Stage)</option>
+          <option value="IN_PROGRESS">In Progress</option>
+          <option value="STOPPED">Stopped / On Hold</option>
+          <option value="FINISHED">Finished</option>
+        </select>
+
+        <select id="typeFilter" onchange="renderSites()" class="text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <option value="ALL">All Site Types</option>
+          <option value="SHARING">Sharing Site (10d)</option>
+          <option value="RT">RT Site (26d)</option>
+          <option value="GF">GF Site (35d)</option>
+        </select>
+
+        <button onclick="clearAllFilters()" class="text-xs text-slate-500 hover:text-slate-800 px-2.5 py-2 border border-slate-200 rounded-lg hover:bg-slate-50 transition">
+          Reset
+        </button>
+      </div>
+    </div>
+
+    <!-- Reference Rules Legend -->
+    <div class="bg-blue-50/70 border border-blue-200/80 rounded-xl px-4 py-3 text-xs text-slate-700 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-1">
+        <span><strong class="text-slate-900">SLA Targets:</strong> Sharing = 10d | RT = 26d | GF = 35d (incl. 5d extra)</span>
+        <span><strong class="text-slate-900">Delay Rule:</strong> (Stage 1 + Stage 2 net days) &minus; SLA. Positive = Delay, otherwise No Delay (Justified stops excluded)</span>
+        <span><strong class="text-slate-900">Calendar:</strong> All 7 days counted (incl. Fri &amp; Sat)</span>
+      </div>
+      <div>
+        <strong class="text-slate-900">Deduction Rule:</strong> 2% per rounded week (e.g., 10d &rarr; 2%, 11d &rarr; 4%, Max 10%)
+      </div>
+    </div>
+
+    <!-- Sites List Container -->
+    <div id="sitesContainer" class="space-y-4"></div>
+
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-8 pt-2">
+    <div class="border-t border-slate-200 pt-5 flex flex-col items-center gap-2 text-center">
+      <img data-logo alt="Company logo" class="w-10 h-10 opacity-90" />
+      <div class="text-xs font-semibold text-slate-600 tracking-wide">Telecom Site Rollout &amp; SLA Tracker</div>
+      <div class="text-[11px] text-slate-400">Two-stage timeline &middot; SLA &amp; deduction calculator</div>
+    </div>
+  </footer>
+
+  <!-- Add New Site Modal -->
+  <div id="addSiteModal" class="fixed inset-0 z-50 hidden items-center justify-center modal-backdrop p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">Add New Telecom Site</h3>
+        <button onclick="closeModal('addSiteModal')" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Site ID *</label>
+          <input type="text" id="newSiteId" placeholder="e.g., CAI-4021" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Site Type (SLA Reference) *</label>
+          <select id="newSiteType" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            <option value="SHARING">Sharing Site (10 Days)</option>
+            <option value="RT">RT Site (26 Days)</option>
+            <option value="GF">GF Site (35 Days)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">CGA Date *</label>
+          <input type="date" id="newSiteCga" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button onclick="closeModal('addSiteModal')" class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg">Cancel</button>
+        <button onclick="saveNewSite()" class="px-4 py-2 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg">Create Site</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Action Date & Reason Modal (Start / Stop / Resume / Finish) -->
+  <div id="actionModal" class="fixed inset-0 z-50 hidden items-center justify-center modal-backdrop p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 id="actionModalTitle" class="text-base font-bold text-slate-900">Action</h3>
+          <p id="actionModalSubtitle" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button onclick="closeModal('actionModal')" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Effective Date (Editable) *</label>
+          <input type="date" id="actionDateInput" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+        </div>
+
+        <div id="stopReasonWrapper" class="hidden">
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Stop Reason / Justification Note *</label>
+          <textarea id="stopReasonInput" rows="3" placeholder="Enter stop reason (stored in Site History & exported in Excel report)..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button onclick="closeModal('actionModal')" class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg">Cancel</button>
+        <button id="actionConfirmBtn" onclick="confirmAction()" class="px-4 py-2 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Base Details & Manage Stops Modal -->
+  <div id="editDetailsModal" class="fixed inset-0 z-50 hidden items-center justify-center modal-backdrop p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Edit Site Dates &amp; Stops</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Modify CGA, Start, Finish dates, or add/edit/delete stops at any time (including finished sites)</p>
+        </div>
+        <button onclick="closeModal('editDetailsModal')" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-5 text-xs">
+        <!-- Core Site Fields -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Site ID *</label>
+            <input type="text" id="editSiteId" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Site Type *</label>
+            <select id="editSiteType" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+              <option value="SHARING">Sharing Site (10 Days)</option>
+              <option value="RT">RT Site (26 Days)</option>
+              <option value="GF">GF Site (35 Days)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Milestone Dates -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">CGA Date *</label>
+            <input type="date" id="editSiteCga" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Start Date (Optional)</label>
+            <input type="date" id="editSiteStart" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Finish Date (Optional)</label>
+            <input type="date" id="editSiteFinish" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <!-- Stops Management Section -->
+        <div class="space-y-3 border-t border-slate-200 pt-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="text-sm font-bold text-slate-900">Stops &amp; Hold Intervals (<span id="editStopsCount">0</span>)</h4>
+              <p class="text-[11px] text-slate-500">Add historical stops (Justified / Unjustified) or edit existing intervals</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="addEditStopRow('JUSTIFIED')" class="px-2.5 py-1.5 text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-white rounded-lg transition">
+                + Justified Stop
+              </button>
+              <button type="button" onclick="addEditStopRow('UNJUSTIFIED')" class="px-2.5 py-1.5 text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-lg transition">
+                + Unjustified Stop
+              </button>
+            </div>
+          </div>
+
+          <div id="editStopsList" class="space-y-3"></div>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 px-6 py-3.5 border-t border-slate-200 bg-slate-50">
+        <button onclick="closeModal('editDetailsModal')" class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-200 rounded-lg">Cancel</button>
+        <button onclick="saveSiteEdits()" class="px-4 py-2 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow-sm">Save All Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Site History / Log Modal -->
+  <!-- Notifications Modal -->
+  <div id="notifyModal" class="fixed inset-0 z-50 hidden items-center justify-center modal-backdrop p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 text-white flex items-center justify-between" style="background:linear-gradient(100deg,var(--brand-deep),var(--brand))">
+        <div>
+          <h3 class="text-base font-bold">Phone Notifications</h3>
+          <p class="text-xs text-purple-200 mt-0.5">New site added &bull; Site Accepted</p>
+        </div>
+        <button onclick="closeModal('notifyModal')" class="text-purple-200 hover:text-white text-2xl leading-none">&times;</button>
+      </div>
+      <div class="p-6 overflow-y-auto space-y-4 text-xs text-slate-700">
+        <ol class="list-decimal pl-5 space-y-2 leading-relaxed">
+          <li>Install the free <strong>ntfy</strong> app on your phone (Android or iPhone, no account needed).</li>
+          <li>In the app tap <strong>+</strong> and subscribe to this topic name exactly (keep it private):</li>
+        </ol>
+        <div class="flex items-center gap-2">
+          <input id="notifyTopicBox" readonly class="flex-1 px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg bg-slate-50" />
+          <button onclick="copyNotifyTopic()" class="px-3 py-2 text-xs font-semibold bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-lg">Copy</button>
+        </div>
+        <label class="flex items-center gap-2 font-medium"><input type="checkbox" id="notifyEnabled" onchange="setNotifyEnabled(this.checked)" class="rounded" /> Send notifications from this device</label>
+        <div class="flex justify-between items-center gap-2">
+          <button onclick="sendTestNotification()" class="px-4 py-2 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg">Send test notification</button>
+          <span id="notifyStatus" class="text-slate-500"></span>
+        </div>
+        <details class="border border-slate-200 rounded-lg p-3 leading-relaxed">
+          <summary class="font-semibold cursor-pointer text-slate-800">Nothing arrives when the phone is locked or the app is closed?</summary>
+          <div class="mt-2 space-y-2 text-slate-600">
+            <p><strong>First check:</strong> open <span class="font-mono">ntfy.sh/app</span> on a computer, subscribe to the same topic, then press the test button. If it shows there, the tool is sending correctly and the problem is only on the phone.</p>
+            <p><strong>Android:</strong> install ntfy from <em>Google Play</em> (instant push). Then set the app's battery to <em>Unrestricted</em>, allow notifications, and on Xiaomi / Huawei / Oppo / Samsung enable auto-start and lock the app in recent apps.</p>
+            <p><strong>iPhone:</strong> use the official <em>ntfy</em> app by Philipp Heckel with the default server <span class="font-mono">ntfy.sh</span>, allow notifications, and turn off Focus / Do Not Disturb.</p>
+            <p>The tracker itself does not need to be open on your phone to receive notifications. Only the ntfy app and phone settings matter.</p>
+          </div>
+        </details>
+        <div class="bg-amber-50 border border-amber-200 rounded-lg p-3 text-amber-800 leading-relaxed">
+          Anyone who knows the topic name can read or send notifications, so share it only with the team. Messages contain just the site code and the user email.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notes Modal -->
+  <div id="notesModal" class="fixed inset-0 z-50 hidden items-center justify-center modal-backdrop p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 text-white flex items-center justify-between" style="background:linear-gradient(100deg,var(--brand-deep),var(--brand))">
+        <div>
+          <h3 id="notesTitle" class="text-base font-bold">Notes</h3>
+          <p id="notesSubtitle" class="text-xs text-purple-200 mt-0.5"></p>
+        </div>
+        <button onclick="closeModal('notesModal')" class="text-purple-200 hover:text-white text-2xl leading-none">&times;</button>
+      </div>
+      <div id="notesBody" class="p-6 overflow-y-auto space-y-4 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- Acceptance Modal -->
+  <div id="acceptanceModal" class="fixed inset-0 z-50 hidden items-center justify-center modal-backdrop p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 text-white flex items-center justify-between" style="background:linear-gradient(100deg,var(--brand-deep),var(--brand))">
+        <div>
+          <h3 id="accTitle" class="text-base font-bold">Acceptance</h3>
+          <p id="accSubtitle" class="text-xs text-purple-200 mt-0.5"></p>
+        </div>
+        <button onclick="closeModal('acceptanceModal')" class="text-purple-200 hover:text-white text-2xl leading-none">&times;</button>
+      </div>
+      <div id="accBody" class="p-6 overflow-y-auto space-y-5 text-xs"></div>
+      <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+        <button id="accHistoryBtn" onclick="openAcceptanceHistory()" class="px-3 py-2 text-xs font-semibold bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-lg flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span id="accHistoryLabel">History</span>
+        </button>
+        <div class="flex gap-2">
+          <button onclick="closeModal('acceptanceModal')" class="px-4 py-2 text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-lg">Cancel</button>
+          <button onclick="saveAcceptance()" class="px-4 py-2 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg">Save Acceptance</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="historyModal" class="fixed inset-0 z-50 hidden items-center justify-center modal-backdrop p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 id="historyModalTitle" class="text-base font-bold">Site Timeline &amp; Stop History</h3>
+          <p id="historyModalSubtitle" class="text-xs text-slate-300 mt-0.5"></p>
+        </div>
+        <button onclick="closeModal('historyModal')" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
+      </div>
+
+      <div id="historyModalBody" class="p-6 overflow-y-auto space-y-6 text-xs"></div>
+
+      <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button onclick="closeModal('historyModal')" class="px-4 py-2 text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white rounded-lg">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg transition-opacity duration-300"></div>
+
+  <script>
+    const STORAGE_KEY = 'telecom_site_tracker_en_v1';
+    const SLA_EXTRA_DAYS = 5; // extra days added to every site type SLA
+    const SLA_CONFIG = {
+      SHARING: { label: 'Sharing Site', targetDays: 5 },
+      RT:      { label: 'RT Site',      targetDays: 21 },
+      GF:      { label: 'GF Site',      targetDays: 30 }
+    };
+
+    let sites = [];
+    let pendingAction = null;
+    let editingInternalId = null;
+    let draftEditStops = [];
+
+    function todayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset();
+      const local = new Date(now.getTime() - offset * 60000);
+      return local.toISOString().split('T')[0];
+    }
+
+    function parseDateUTC(dateStr) {
+      if (!dateStr) return null;
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return Date.UTC(y, m - 1, d);
+    }
+
+    function diffDays(startStr, endStr) {
+      const s = parseDateUTC(startStr);
+      const e = parseDateUTC(endStr);
+      if (s === null || e === null) return 0;
+      const msPerDay = 86400000;
+      return Math.max(0, Math.round((e - s) / msPerDay));
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => toast.classList.add('hidden'), 3200);
+    }
+
+    function loadSites() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          sites = JSON.parse(raw);
+          return;
+        }
+      } catch (e) { console.error(e); }
+
+      const today = todayISO();
+      const d = (offset) => {
+        const dt = new Date(parseDateUTC(today) + offset * 86400000);
+        return dt.toISOString().split('T')[0];
+      };
+
+      sites = [
+        {
+          id: 'demo-1',
+          siteId: 'CAI-1042',
+          type: 'RT',
+          cgaDate: d(-25),
+          startDate: d(-17),
+          finishDate: null,
+          stops: [
+            { stage: 'STAGE1', type: 'JUSTIFIED', startDate: d(-22), endDate: d(-20), reason: 'Landlord rooftop access permit pending' },
+            { stage: 'STAGE2', type: 'UNJUSTIFIED', startDate: d(-10), endDate: d(-8), reason: 'Contractor rigging crew shortage' }
+          ]
+        },
+        {
+          id: 'demo-2',
+          siteId: 'GIZ-2089',
+          type: 'SHARING',
+          cgaDate: d(-18),
+          startDate: d(-13),
+          finishDate: d(-1),
+          stops: [
+            { stage: 'STAGE2', type: 'JUSTIFIED', startDate: d(-9), endDate: d(-7), reason: 'Host operator tower lock issue' }
+          ]
+        },
+        {
+          id: 'demo-3',
+          siteId: 'ALX-3310',
+          type: 'GF',
+          cgaDate: d(-4),
+          startDate: null,
+          finishDate: null,
+          stops: []
+        }
+      ];
+      saveSites();
+    }
+
+    // ===== ONLINE SYNC (Firebase Realtime Database) =====
+    // الصق هنا الـ firebaseConfig بتاعك (من Firebase Console > Project settings)
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCVYUapqMu39WErNA6Yf1iYzXLzKD2n6dk",
+      authDomain: "tracker-v3-1150e.firebaseapp.com",
+      databaseURL: "https://tracker-v3-1150e-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "tracker-v3-1150e",
+      appId: "1:763982076687:web:ed51c77b28574a8bb2bc7a"
+    };
+    const SYNC_ENABLED = FIREBASE_CONFIG.databaseURL && !FIREBASE_CONFIG.databaseURL.includes('PASTE_HERE');
+    let dbRef = null;
+
+    function saveSites() {
+      const json = JSON.stringify(sites);
+      try { localStorage.setItem(STORAGE_KEY, json); } catch (e) {}
+      if (dbRef) dbRef.set(json).catch(e => { console.error(e); showToast('Sync failed - check internet'); });
+    }
+
+    function initOnlineSync() {
+      if (!SYNC_ENABLED || typeof firebase === 'undefined') {
+        document.getElementById('loginOverlay').classList.add('hidden');
+        showLanding(false);
+        return;
+      }
+      firebase.initializeApp(FIREBASE_CONFIG);
+      const auth = firebase.auth();
+      const overlay = document.getElementById('loginOverlay');
+      const errBox = document.getElementById('loginError');
+      const signOutBtn = document.getElementById('signOutBtn');
+
+      // Remember the email on this device (the password is never stored by the page)
+      const EMAIL_MEM_KEY = 'telecom_tracker_login_email';
+      const emailInput = document.getElementById('loginEmail');
+      const passInput = document.getElementById('loginPassword');
+      function rememberEmail(email) {
+        try { if (email) localStorage.setItem(EMAIL_MEM_KEY, email); } catch (e) {}
+      }
+      try { emailInput.value = localStorage.getItem(EMAIL_MEM_KEY) || ''; } catch (e) {}
+      setTimeout(() => (emailInput.value ? passInput : emailInput).focus(), 50);
+
+      function doLogin() {
+        errBox.classList.add('hidden');
+        const typedEmail = emailInput.value.trim();
+        auth.signInWithEmailAndPassword(
+          typedEmail,
+          passInput.value
+        ).then(() => { rememberEmail(typedEmail); passInput.value = ''; }).catch(() => {
+          errBox.textContent = 'Wrong email or password';
+          errBox.classList.remove('hidden');
+        });
+      }
+      document.getElementById('loginBtn').onclick = doLogin;
+      document.getElementById('loginPassword').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+      signOutBtn.onclick = () => auth.signOut();
+
+      auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(() => {}).then(() => auth.onAuthStateChanged(user => {
+        if (!user) {
+          if (dbRef) { dbRef.off(); dbRef = null; }
+          overlay.classList.remove('hidden');
+          signOutBtn.classList.add('hidden');
+          hideLanding(false);
+          try { sessionStorage.removeItem(LANDING_KEY); } catch (e) {}
+          return;
+        }
+        overlay.classList.add('hidden');
+        showLanding(false);
+        signOutBtn.classList.remove('hidden');
+        rememberEmail(user.email);
+        dbRef = firebase.database().ref('telecom_tracker/sitesJson');
+        dbRef.on('value', snap => {
+          const remote = snap.val();
+          if (remote === null) { dbRef.set(JSON.stringify(sites)); return; }
+          if (remote === JSON.stringify(sites)) return;
+          try {
+            sites = JSON.parse(remote);
+            try { localStorage.setItem(STORAGE_KEY, remote); } catch (e) {}
+            renderSites();
+            showToast('Updated from team');
+          } catch (e) { console.error(e); }
+        }, err => { console.error(err); showToast('No permission - sign in again'); });
+      }));
+    }
+
+    function calculateSiteMetrics(site) {
+      const today = todayISO();
+      const activeStop = site.stops.find(s => !s.endDate) || null;
+
+      let status = 'PRE_START';
+      if (site.finishDate) {
+        status = 'FINISHED';
+      } else if (activeStop) {
+        status = 'STOPPED';
+      } else if (site.startDate) {
+        status = 'IN_PROGRESS';
+      }
+
+      const stage1End = site.startDate || today;
+      const stage1Gross = diffDays(site.cgaDate, stage1End);
+      let stage1Justified = 0;
+      let stage1Unjustified = 0;
+
+      site.stops.filter(st => st.stage === 'STAGE1').forEach(st => {
+        const end = st.endDate || stage1End;
+        const days = diffDays(st.startDate, end);
+        if (st.type === 'JUSTIFIED') stage1Justified += days;
+        else stage1Unjustified += days;
+      });
+
+      const stage1Net = Math.max(0, stage1Gross - stage1Justified);
+
+      let stage2Gross = 0;
+      let stage2Justified = 0;
+      let stage2Unjustified = 0;
+      let stage2Net = 0;
+      const baseSla = SLA_CONFIG[site.type]?.targetDays || 21;
+      const slaTarget = baseSla + SLA_EXTRA_DAYS;
+
+      if (site.startDate) {
+        const stage2End = site.finishDate || today;
+        stage2Gross = diffDays(site.startDate, stage2End);
+
+        site.stops.filter(st => st.stage === 'STAGE2').forEach(st => {
+          const end = st.endDate || stage2End;
+          const days = diffDays(st.startDate, end);
+          if (st.type === 'JUSTIFIED') stage2Justified += days;
+          else stage2Unjustified += days;
+        });
+
+        stage2Net = Math.max(0, stage2Gross - stage2Justified);
+      }
+
+      // Per-stage delay is for tracking only (Stage 1 vs 5d, Stage 2 vs base SLA)
+      const stage1Delay = Math.max(0, stage1Net - SLA_EXTRA_DAYS);
+      const stage2Delay = Math.max(0, stage2Net - baseSla);
+      // Total delay & deduction: Stage 1 + Stage 2 combined vs (base SLA + 5 days)
+      const totalNet = stage1Net + stage2Net;
+      const remaining = slaTarget - totalNet; // negative = delay
+      const totalDelay = Math.max(0, totalNet - slaTarget);
+      const pctFor = d => d > 0 ? Math.min(10, Math.round(d / 7) * 2) : 0;
+      const stage1DeductionPct = pctFor(stage1Delay);
+      const stage2DeductionPct = pctFor(stage2Delay);
+      const roundedWeeks = totalDelay > 0 ? Math.round(totalDelay / 7) : 0;
+      const deductionPct = Math.min(10, roundedWeeks * 2);
+
+      return {
+        status,
+        activeStop,
+        slaTarget,
+        baseSla,
+        stage1Delay,
+        stage2Delay,
+        stage1DeductionPct,
+        stage2DeductionPct,
+        stage1Gross,
+        stage1Justified,
+        stage1Unjustified,
+        stage1Net,
+        totalNet,
+        remaining,
+        stage2Gross,
+        stage2Justified,
+        stage2Unjustified,
+        stage2Net,
+        totalDelay,
+        roundedWeeks,
+        deductionPct
+      };
+    }
+
+    // ================= Landing overview =================
+    const LANDING_KEY = 'telecom_tracker_landing_seen';
+    function landingVisible() { const el = document.getElementById('landing'); return !!el && !el.classList.contains('hidden'); }
+    function landingSeen() { try { return sessionStorage.getItem(LANDING_KEY) === '1'; } catch (e) { return false; } }
+
+    function showLanding(force) {
+      if (!force && landingSeen()) return;
+      document.getElementById('landing').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      renderLanding();
+    }
+    function hideLanding(markSeen) {
+      const el = document.getElementById('landing');
+      if (!el) return;
+      el.classList.add('hidden');
+      document.body.style.overflow = '';
+      if (markSeen !== false) { try { sessionStorage.setItem(LANDING_KEY, '1'); } catch (e) {} }
+      window.scrollTo(0, 0);
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && landingVisible()) hideLanding(); });
+
+    function landingState(site, m) {
+      if (site.finishDate && acceptanceInfo(site).accepted) return 'delivered';
+      if (site.finishDate) return 'finished';
+      if (!site.startDate) return 'notStarted';
+      if (m.status === 'STOPPED') return 'stopped';
+      return 'inProgress';
+    }
+
+    function renderLanding() {
+      const body = document.getElementById('landingBody');
+      if (!body) return;
+      const rows = sites.map(site => ({ site, m: calculateSiteMetrics(site) }));
+      const total = rows.length;
+      const C = { cga: '#5b2c91', started: '#10b981', notStarted: '#94a3b8', stopped: '#f59e0b', finished: '#6366f1', delivered: '#14b8a6' };
+      const cnt = { notStarted: 0, inProgress: 0, stopped: 0, finished: 0, delivered: 0 };
+      const byType = { SHARING: { notStarted: 0, inProgress: 0, stopped: 0, finished: 0, delivered: 0 }, RT: { notStarted: 0, inProgress: 0, stopped: 0, finished: 0, delivered: 0 }, GF: { notStarted: 0, inProgress: 0, stopped: 0, finished: 0, delivered: 0 } };
+      rows.forEach(r => {
+        const st = landingState(r.site, r.m);
+        cnt[st]++;
+        if (byType[r.site.type]) byType[r.site.type][st]++;
+      });
+      const started = total - cnt.notStarted;
+      const finishedAll = cnt.finished + cnt.delivered;
+      const pct = n => total ? Math.round(n / total * 100) : 0;
+
+      document.getElementById('landingSubtitle').textContent =
+        `As of ${todayISO()} | ${total} site${total === 1 ? '' : 's'}${accCurrentUser() ? ' | ' + accCurrentUser() : ''}`;
+
+      if (!total) {
+        body.innerHTML = '<div class="lp-card p-10 text-center text-slate-500">No sites yet &mdash; press Escape and add your first site.</div>';
+        return;
+      }
+
+      const list = fn => rows.filter(fn).map(r => r.site).sort((a, b) => a.siteId.localeCompare(b.siteId));
+      const stat = (label, n, sub, color, sitesList) => `
+        <div class="lp-card lp-stat" style="--c:${color}" onmouseenter="lpHover(this, true)" onmouseleave="lpHover(this, false)">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${label}</div>
+          <div class="text-4xl font-extrabold mt-1" style="color:${color}">${n}</div>
+          <div class="text-xs text-slate-500 mt-1">${sub}</div>
+          ${sitesList && sitesList.length ? `<details class="lp-dd mt-2"><summary>Show sites (${sitesList.length})</summary><div class="lp-dd-list">${sitesList.map(x => `<button type="button" onclick="landingGo('${x.id}')">${accEsc(x.siteId)}</button>`).join('')}</div></details>` : ''}
+        </div>`;
+
+      const segs = [
+        { label: 'Not started yet', n: cnt.notStarted, color: C.notStarted },
+        { label: 'In progress', n: cnt.inProgress, color: C.started },
+        { label: 'Stopped / on hold', n: cnt.stopped, color: C.stopped },
+        { label: 'Finished - awaiting acceptance', n: cnt.finished, color: C.finished },
+        { label: 'Accepted', n: cnt.delivered, color: C.delivered }
+      ];
+      const R = 52, CIRC = 2 * Math.PI * R;
+      let acc = 0;
+      const arcs = segs.filter(x => x.n > 0).map(x => {
+        const len = x.n / total * CIRC;
+        const el = `<circle cx="60" cy="60" r="${R}" fill="none" stroke="${x.color}" stroke-width="15" stroke-dasharray="${len} ${CIRC - len}" stroke-dashoffset="${-acc}"/>`;
+        acc += len;
+        return el;
+      }).join('');
+
+      const funnel = [
+        { label: 'CGA Received', n: total, color: C.cga },
+        { label: 'Started', n: started, color: C.started },
+        { label: 'Finished', n: finishedAll, color: C.finished },
+        { label: 'Accepted', n: cnt.delivered, color: C.delivered }
+      ].map(x => `
+        <div>
+          <div class="flex justify-between text-xs mb-1.5"><span class="font-semibold text-slate-700">${x.label}</span><span class="text-slate-500"><strong style="color:${x.color}">${x.n}</strong> &bull; ${pct(x.n)}%</span></div>
+          <div class="lp-bar"><div style="width:${pct(x.n)}%;min-width:${x.n ? 10 : 0}px;background:${x.color}"></div></div>
+        </div>`).join('');
+
+      const keys = [['notStarted', C.notStarted], ['inProgress', C.started], ['stopped', C.stopped], ['finished', C.finished], ['delivered', C.delivered]];
+      const typeRows = ['SHARING', 'RT', 'GF'].map(t => {
+        const o = byType[t];
+        const n = keys.reduce((a, [k]) => a + o[k], 0);
+        const bar = n
+          ? keys.filter(([k]) => o[k] > 0).map(([k, col]) => `<div style="width:${o[k] / n * 100}%;background:${col}" class="flex items-center justify-center text-[10px] font-bold text-white">${o[k]}</div>`).join('')
+          : '';
+        return `
+        <div>
+          <div class="flex justify-between text-xs mb-1.5"><span class="font-semibold text-slate-700">${SLA_CONFIG[t].label}</span><span class="text-slate-500">${n} site${n === 1 ? '' : 's'}</span></div>
+          <div class="lp-bar flex" style="height:22px">${bar || '<div style="width:100%;background:#eee9f5"></div>'}</div>
+        </div>`;
+      }).join('');
+
+      const legend = segs.map(x => `
+        <div class="flex items-center justify-between gap-3 text-xs">
+          <span class="flex items-center gap-2 text-slate-700"><i style="width:10px;height:10px;border-radius:3px;background:${x.color};display:inline-block"></i>${x.label}</span>
+          <span class="font-bold text-slate-900">${x.n} <span class="font-medium text-slate-400">(${pct(x.n)}%)</span></span>
+        </div>`).join('');
+
+      body.innerHTML = `
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-4 items-start">
+          ${stat('CGA Received', total, 'All sites in the tracker', C.cga)}
+          ${stat('Started', started, `${pct(started)}% of CGA`, C.started, list(r => !!r.site.startDate))}
+          ${stat('Not Started Yet', cnt.notStarted, `${pct(cnt.notStarted)}% of CGA`, C.notStarted, list(r => !r.site.startDate))}
+          ${stat('Finished', finishedAll, `${pct(finishedAll)}% of CGA`, C.finished, list(r => !!r.site.finishDate))}
+          ${stat('Accepted', cnt.delivered, `${pct(cnt.delivered)}% of CGA`, C.delivered, list(r => r.site.finishDate && acceptanceInfo(r.site).accepted))}
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="lp-card p-5">
+            <div class="text-sm font-bold text-slate-800 mb-3">Site status distribution</div>
+            <div class="flex flex-col items-center gap-4">
+              <div class="relative w-44 h-44">
+                <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90">
+                  <circle cx="60" cy="60" r="${R}" fill="none" stroke="#eee9f5" stroke-width="15"/>
+                  ${arcs}
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                  <div class="text-4xl font-extrabold text-slate-900">${total}</div>
+                  <div class="text-[10px] uppercase tracking-wider text-slate-500">sites</div>
+                </div>
+              </div>
+              <div class="w-full space-y-2">${legend}</div>
+            </div>
+          </div>
+
+          <div class="lp-card p-5 space-y-4">
+            <div class="text-sm font-bold text-slate-800">Rollout pipeline</div>
+            ${funnel}
+            <p class="text-[11px] text-slate-400 pt-1">Started, Finished and Accepted are counted from all CGA sites.</p>
+          </div>
+
+          <div class="lp-card p-5 space-y-4">
+            <div class="text-sm font-bold text-slate-800">Progress by site type</div>
+            ${typeRows}
+            <div class="flex flex-wrap gap-x-3 gap-y-1 pt-1 text-[10px] text-slate-500">
+              ${segs.map(x => `<span class="flex items-center gap-1"><i style="width:8px;height:8px;border-radius:2px;background:${x.color};display:inline-block"></i>${x.label}</span>`).join('')}
+            </div>
+          </div>
+        </div>`;
+    }
+    // ================= /Landing overview =================
+
+    // ================= Phone notifications (ntfy.sh) =================
+    const NTFY_TOPIC = 'tsr-ac47c59337cb265c710df9d5';
+    const NOTIFY_KEY = 'telecom_tracker_notify_enabled';
+
+    function notifyEnabled() {
+      try { return localStorage.getItem(NOTIFY_KEY) !== '0'; } catch (e) { return true; }
+    }
+    function setNotifyEnabled(on) {
+      try { localStorage.setItem(NOTIFY_KEY, on ? '1' : '0'); } catch (e) {}
+    }
+
+    // Sends one message to the team's ntfy topic. Never blocks or breaks the app if it fails.
+    function notifyPhone(title, message, tags) {
+      if (!notifyEnabled()) return Promise.resolve(false);
+      return fetch('https://ntfy.sh/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ topic: NTFY_TOPIC, title, message, priority: 4, tags: tags || [] })
+      }).then(r => r.ok).catch(() => false);
+    }
+
+    function notifyUserTag() {
+      const u = accCurrentUser();
+      return u ? ` (by ${u})` : '';
+    }
+
+    function openNotifyModal() {
+      document.getElementById('notifyTopicBox').value = NTFY_TOPIC;
+      document.getElementById('notifyEnabled').checked = notifyEnabled();
+      document.getElementById('notifyStatus').textContent = '';
+      openModal('notifyModal');
+    }
+
+    function copyNotifyTopic() {
+      const box = document.getElementById('notifyTopicBox');
+      box.select();
+      try { navigator.clipboard.writeText(NTFY_TOPIC); } catch (e) { document.execCommand('copy'); }
+      showToast('Topic copied');
+    }
+
+    async function sendTestNotification() {
+      const st = document.getElementById('notifyStatus');
+      st.textContent = 'Sending...';
+      const ok = await notifyPhone('Site Tracker', 'Test notification - it works!' + notifyUserTag(), ['bell']);
+      st.textContent = ok ? 'Sent - check your phone' : 'Failed (offline, or notifications are switched off here)';
+    }
+    // ================= /Phone notifications =================
+
+    // ================= Notes =================
+    let notesSiteId = null;
+    let notesEditId = null;
+
+    function siteNotes(site) { return Array.isArray(site.notes) ? site.notes : []; }
+
+    function openNotesModal(id) {
+      if (!sites.find(x => x.id === id)) return;
+      notesSiteId = id;
+      notesEditId = null;
+      renderNotes();
+      openModal('notesModal');
+      setTimeout(() => { const t = document.getElementById('noteInput'); if (t) t.focus(); }, 50);
+    }
+
+    function renderNotes() {
+      const site = sites.find(x => x.id === notesSiteId);
+      if (!site) return;
+      const list = siteNotes(site).slice().reverse();
+      document.getElementById('notesTitle').textContent = `Notes — ${site.siteId}`;
+      document.getElementById('notesSubtitle').textContent = list.length ? `${list.length} note${list.length === 1 ? '' : 's'}, newest first` : 'No notes yet';
+
+      const items = list.map(n => {
+        const meta = `${accEsc(n.at)}${n.by ? ' &bull; ' + accEsc(n.by) : ''}${n.edited ? ' &bull; <em>edited ' + accEsc(n.edited) + '</em>' : ''}`;
+        if (n.id === notesEditId) {
+          return `
+          <div class="rounded-xl border-2 border-purple-300 bg-purple-50/40 p-3.5">
+            <div class="text-[11px] text-slate-500 mb-2">${meta}</div>
+            <textarea id="noteEdit" rows="4" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">${accEsc(n.text)}</textarea>
+            <div class="flex justify-end gap-2 mt-2">
+              <button onclick="cancelEditNote()" class="px-3 py-1.5 text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-lg">Cancel</button>
+              <button onclick="saveEditNote('${n.id}')" class="px-3 py-1.5 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg">Save</button>
+            </div>
+          </div>`;
+        }
+        return `
+          <div class="rounded-xl border border-slate-200 border-l-4 border-l-purple-400 bg-slate-50/70 p-3.5">
+            <div class="flex items-start justify-between gap-3">
+              <div class="text-[11px] text-slate-500">${meta}</div>
+              <div class="flex gap-3 shrink-0">
+                <button onclick="startEditNote('${n.id}')" class="text-[11px] font-semibold text-slate-500 hover:text-purple-700">Edit</button>
+                <button onclick="deleteNote('${n.id}')" class="text-[11px] font-semibold text-slate-500 hover:text-rose-600">Delete</button>
+              </div>
+            </div>
+            <p class="text-sm text-slate-800 mt-1.5 whitespace-pre-wrap leading-relaxed">${accEsc(n.text)}</p>
+          </div>`;
+      }).join('');
+
+      document.getElementById('notesBody').innerHTML = `
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">New note</label>
+          <textarea id="noteInput" rows="3" placeholder="Write anything you noticed on this site... (Ctrl+Enter to add)"
+            onkeydown="if (event.ctrlKey && event.key === 'Enter') addNote()"
+            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
+          <div class="flex justify-end mt-2">
+            <button onclick="addNote()" class="px-4 py-2 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg">Add Note</button>
+          </div>
+        </div>
+        <div class="space-y-3">
+          ${items || '<div class="text-center text-slate-400 italic py-6">No notes yet &mdash; add the first one above.</div>'}
+        </div>`;
+    }
+
+    function addNote() {
+      const site = sites.find(x => x.id === notesSiteId);
+      const box = document.getElementById('noteInput');
+      if (!site || !box) return;
+      const text = box.value.trim();
+      if (!text) return;
+      site.notes = siteNotes(site).concat([{
+        id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        at: accNowStamp(), by: accCurrentUser(), text
+      }]);
+      saveSites();
+      renderNotes();
+      renderSites();
+      showToast(`Note added to ${site.siteId}`);
+    }
+
+    function startEditNote(nid) { notesEditId = nid; renderNotes(); }
+    function cancelEditNote() { notesEditId = null; renderNotes(); }
+
+    function saveEditNote(nid) {
+      const site = sites.find(x => x.id === notesSiteId);
+      const box = document.getElementById('noteEdit');
+      if (!site || !box) return;
+      const text = box.value.trim();
+      if (!text) { alert('A note cannot be empty. Use Delete to remove it.'); return; }
+      const n = siteNotes(site).find(x => x.id === nid);
+      if (!n) return;
+      if (n.text !== text) { n.text = text; n.edited = accNowStamp(); saveSites(); renderSites(); }
+      notesEditId = null;
+      renderNotes();
+    }
+
+    function deleteNote(nid) {
+      const site = sites.find(x => x.id === notesSiteId);
+      if (!site || !confirm('Delete this note?')) return;
+      site.notes = siteNotes(site).filter(x => x.id !== nid);
+      saveSites();
+      renderNotes();
+      renderSites();
+    }
+    // ================= /Notes =================
+
+    // ================= Acceptance =================
+    const PAT_LABELS = { ACCEPTED: 'Accepted', ACCEPTED_WITH_COMMENTS: 'Accepted with comments', REJECTED: 'Rejected' };
+    let accSiteId = null;
+    let accDraft = null;
+
+    const kpiEsc = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    function accEsc(v) {
+      return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function accCopy(a) {
+      a = a || {};
+      return {
+        status: a.status || '',
+        onAirDate: a.onAirDate || '',
+        visits: (a.visits || []).map(v => ({ date: v.date || '', result: v.result || '' })),
+        pacDate: a.pacDate || '',
+        invoiceDate: a.invoiceDate || '',
+        invoiceNumber: a.invoiceNumber || '',
+        log: a.log || []
+      };
+    }
+
+    // Same rule as execution: every week of delay = 2% (rounded to the nearest week, max 10%)
+    const ACC_GRACE_DAYS = 7; // no deduction during the first 7 days after On-Air
+    function delayToPct(d) { return d > 0 ? Math.min(10, Math.round(d / 7) * 2) : 0; }
+
+    // The site is "Accepted" when the latest visit has PAT status Accepted
+    function accAcceptedVisit(a) {
+      if (!a || a.status !== 'VISITED' || !a.visits || !a.visits.length) return null;
+      const last = a.visits[a.visits.length - 1];
+      return last && last.result === 'ACCEPTED' && last.date ? last : null;
+    }
+
+    // Acceptance delay = days from the On-Air date until the Accepted visit date.
+    // While the site is not Accepted yet it keeps counting up to today.
+    function calcAccDelay(a) {
+      if (!a || !a.status || !a.onAirDate) return { delay: null, running: false, pct: 0 };
+      const acc = accAcceptedVisit(a);
+      if (acc) { const d = Math.max(0, diffDays(a.onAirDate, acc.date) - ACC_GRACE_DAYS); return { delay: d, running: false, pct: delayToPct(d) }; }
+      const d = Math.max(0, diffDays(a.onAirDate, todayISO()) - ACC_GRACE_DAYS);
+      return { delay: d, running: true, pct: delayToPct(d) };
+    }
+
+    function acceptanceInfo(site) {
+      const a = site.acceptance;
+      if (!a || !a.status) return { set: false, label: 'Not set', tone: 'gray', delay: null, running: false, pct: 0, accepted: false, patDate: '', pacDate: '', invoiceNumber: '', onAirDate: '' };
+      const { delay, running, pct } = calcAccDelay(a);
+      const accVisit = accAcceptedVisit(a);
+      const lastVisit = a.visits && a.visits[a.visits.length - 1];
+      let label, tone;
+      if (a.status === 'NOT_VISITED') {
+        label = 'Not visited';
+        tone = delay > 0 ? 'red' : 'gray';
+      } else {
+        const visits = a.visits || [];
+        const last = visits[visits.length - 1];
+        const r = last && last.result;
+        const suffix = visits.length > 1 ? ` (visit ${visits.length})` : '';
+        if (r === 'ACCEPTED') {
+          label = a.invoiceNumber ? 'Invoiced' : (a.pacDate ? 'PAC issued' : 'Accepted (PAC pending)');
+          tone = 'green';
+        } else if (r === 'ACCEPTED_WITH_COMMENTS') { label = 'Accepted w/ comments' + suffix; tone = 'amber'; }
+        else if (r === 'REJECTED') { label = 'Rejected' + suffix; tone = 'red'; }
+        else { label = 'Visited - PAT pending'; tone = 'gray'; }
+      }
+      return {
+        set: true, label, tone, delay, running, pct,
+        accepted: !!accVisit,
+        patDate: lastVisit && lastVisit.date ? lastVisit.date : '',
+        // PAC / invoice only exist once the site is delivered (Accepted)
+        pacDate: accVisit ? (a.pacDate || '') : '',
+        invoiceNumber: accVisit ? (a.invoiceNumber || '') : '',
+        onAirDate: a.onAirDate || ''
+      };
+    }
+
+    function accNowStamp() {
+      const n = new Date();
+      const hh = String(n.getHours()).padStart(2, '0');
+      const mm = String(n.getMinutes()).padStart(2, '0');
+      return `${todayISO()} ${hh}:${mm}`;
+    }
+
+    function accCurrentUser() {
+      try { return (firebase.auth().currentUser && firebase.auth().currentUser.email) || ''; } catch (e) { return ''; }
+    }
+
+    function openAcceptanceModal(id) {
+      const site = sites.find(x => x.id === id);
+      if (!site) return;
+      accSiteId = id;
+      accDraft = accCopy(site.acceptance);
+      document.getElementById('accTitle').textContent = `Acceptance — ${site.siteId}`;
+      document.getElementById('accSubtitle').textContent = `${SLA_CONFIG[site.type].label} | Execution finished ${site.finishDate}`;
+      document.getElementById('accHistoryLabel').textContent = `History (${accDraft.log.length})`;
+      renderAcceptanceForm();
+      openModal('acceptanceModal');
+    }
+
+    function accVisitName(i) {
+      return ['Visit 1', 'Visit 2 (second visit)', 'Visit 3 (third visit)'][i] || `Visit ${i + 1}`;
+    }
+    function accVisitDateLabel(i) {
+      return ['Visit Date', 'Second Visit Date', 'Third Visit Date'][i] || `Visit #${i + 1} Date`;
+    }
+
+    function accDelayView(d) {
+      const { delay, running } = calcAccDelay(d);
+      if (!d.status) return { cls: 'bg-slate-50 border-slate-200 text-slate-500', html: 'Choose Visited or Not visited to start.' };
+      if (delay === null) return { cls: 'bg-slate-50 border-slate-200 text-slate-500', html: 'Enter the On-Air date to start counting the Acceptance Delay.' };
+      const { pct } = calcAccDelay(d);
+      const note = running ? ' <span class="font-medium">(counting from 7 days after On-Air, until Accepted)</span>' : ' <span class="font-medium">(7 days after On-Air &rarr; accepted visit)</span>';
+      return delay > 0
+        ? { cls: 'bg-rose-50 border-rose-200 text-rose-700', html: `Acceptance Delay: <strong>${delay} day${delay === 1 ? '' : 's'}</strong> &rarr; Deduction <strong>${pct}%</strong>${note}` }
+        : { cls: 'bg-emerald-50 border-emerald-200 text-emerald-700', html: `Acceptance Delay: <strong>0 days</strong> &rarr; Deduction <strong>0%</strong>${note}` };
+    }
+
+    function refreshAccDelay() {
+      const box = document.getElementById('accDelayBox');
+      if (!box) return;
+      const v = accDelayView(accDraft);
+      box.className = 'rounded-xl border p-3 font-semibold ' + v.cls;
+      box.innerHTML = v.html;
+    }
+
+    function renderAcceptanceForm() {
+      const d = accDraft;
+      // After a visit ended with "comments" or "rejected" the next visit is always expected: keep an empty row ready
+      if (d.status === 'VISITED' && d.visits.length) {
+        const lv = d.visits[d.visits.length - 1];
+        if (lv.result === 'ACCEPTED_WITH_COMMENTS' || lv.result === 'REJECTED') d.visits.push({ date: '', result: '' });
+      }
+      const inputCls = 'w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none';
+      const lbl = 'block font-semibold text-slate-700 mb-1';
+      const visited = d.status === 'VISITED';
+      const last = d.visits[d.visits.length - 1];
+      const accepted = visited && last && last.result === 'ACCEPTED';
+
+      const opt = (val, title, sub) => `
+        <button type="button" onclick="accSetStatus('${val}')" class="acc-opt ${d.status === val ? 'acc-opt-on' : ''}">
+          <span class="font-bold text-sm">${title}</span>
+          <span class="text-[11px] opacity-70">${sub}</span>
+        </button>`;
+
+      const patOptions = r => `
+        <option value="" ${!r ? 'selected' : ''}>— Pending / not received yet —</option>
+        <option value="ACCEPTED" ${r === 'ACCEPTED' ? 'selected' : ''}>Accepted</option>
+        <option value="ACCEPTED_WITH_COMMENTS" ${r === 'ACCEPTED_WITH_COMMENTS' ? 'selected' : ''}>Accepted with comments</option>
+        <option value="REJECTED" ${r === 'REJECTED' ? 'selected' : ''}>Rejected</option>`;
+
+      const visitRows = d.visits.map((v, i) => {
+        const border = v.result === 'ACCEPTED' ? 'border-l-emerald-500' : v.result === 'ACCEPTED_WITH_COMMENTS' ? 'border-l-amber-500' : v.result === 'REJECTED' ? 'border-l-rose-500' : 'border-l-slate-300';
+        const isLast = i === d.visits.length - 1;
+        const repeat = isLast && (v.result === 'ACCEPTED_WITH_COMMENTS' || v.result === 'REJECTED');
+        return `
+          <div class="rounded-xl border border-slate-200 border-l-4 ${border} bg-slate-50/70 p-3.5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-bold text-slate-800">${accVisitName(i)}</span>
+              ${i > 0 && isLast ? `<button type="button" onclick="accRemoveVisit(${i})" class="text-[11px] text-rose-600 hover:underline">Remove</button>` : ''}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="${lbl}">${accVisitDateLabel(i)}${i === 0 ? ' *' : ''}</label>
+                <input type="date" value="${accEsc(v.date)}" onchange="accSetVisit(${i}, 'date', this.value)" class="${inputCls}" />
+              </div>
+              <div>
+                <label class="${lbl}">PAT Status</label>
+                <select onchange="accSetVisit(${i}, 'result', this.value)" class="${inputCls}">${patOptions(v.result)}</select>
+              </div>
+            </div>
+            ${repeat ? `<p class="mt-2 text-[11px] text-amber-700">The next visit row was added below. The cycle repeats until the PAT is Accepted.</p>` : ''}
+          </div>`;
+      }).join('');
+
+      document.getElementById('accBody').innerHTML = `
+        <div>
+          <div class="${lbl}">Acceptance Status</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${opt('NOT_VISITED', 'Not Visited', 'Waiting for the acceptance visit')}
+            ${opt('VISITED', 'Visited', 'Visit done &mdash; track PAT, PAC and invoice')}
+          </div>
+        </div>
+
+        ${d.status ? `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+          <div>
+            <label class="${lbl}">On-Air Date *</label>
+            <input type="date" value="${accEsc(d.onAirDate)}" onchange="accSetField('onAirDate', this.value)" class="${inputCls}" />
+          </div>
+          <div id="accDelayBox"></div>
+        </div>` : '<div id="accDelayBox"></div>'}
+
+        ${visited ? `
+        <div class="space-y-3">
+          <div class="font-bold text-slate-900 text-sm">Visits &amp; PAT</div>
+          ${visitRows}
+        </div>` : ''}
+
+        ${accepted ? `
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-3">
+          <div>
+            <div class="font-bold text-emerald-800 text-sm">PAC &amp; Invoice</div>
+            <p class="text-[11px] text-slate-500 mt-0.5">Fill each field when the document arrives &mdash; you can save now and come back to complete it later.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="${lbl}">PAC Date</label>
+              <input type="date" value="${accEsc(d.pacDate)}" onchange="accSetField('pacDate', this.value)" class="${inputCls}" />
+            </div>
+            <div>
+              <label class="${lbl}">Invoice Date</label>
+              <input type="date" value="${accEsc(d.invoiceDate)}" onchange="accSetField('invoiceDate', this.value)" class="${inputCls}" />
+            </div>
+            <div>
+              <label class="${lbl}">Invoice Number</label>
+              <input type="text" value="${accEsc(d.invoiceNumber)}" oninput="accSetField('invoiceNumber', this.value)" placeholder="e.g. INV-1042" class="${inputCls}" />
+            </div>
+          </div>
+        </div>` : ''}
+      `;
+      refreshAccDelay();
+    }
+
+    function accSetStatus(val) {
+      accDraft.status = val;
+      if (val === 'VISITED' && !accDraft.visits.length) accDraft.visits.push({ date: '', result: '' });
+      renderAcceptanceForm();
+    }
+
+    function accSetField(key, val) {
+      accDraft[key] = val;
+      if (key === 'onAirDate') refreshAccDelay();
+    }
+
+    function accSetVisit(i, key, val) {
+      const v = accDraft.visits[i];
+      if (!v) return;
+      v[key] = val;
+      if (key === 'date') { if (i === 0) refreshAccDelay(); return; }
+      // PAT result changed
+      const isLast = i === accDraft.visits.length - 1;
+      if (val === 'ACCEPTED_WITH_COMMENTS' || val === 'REJECTED') {
+        if (isLast) accDraft.visits.push({ date: '', result: '' });   // ask for the next visit, then PAT again
+      } else {
+        // Accepted / pending: drop empty follow-up rows that were auto-added
+        while (accDraft.visits.length > i + 1) {
+          const t = accDraft.visits[accDraft.visits.length - 1];
+          if (t.date || t.result) break;
+          accDraft.visits.pop();
+        }
+      }
+      renderAcceptanceForm();
+    }
+
+    function accRemoveVisit(i) {
+      if (i === accDraft.visits.length - 1 && i > 0) accDraft.visits.pop();
+      renderAcceptanceForm();
+    }
+
+    function accFlat(a) {
+      const o = {};
+      if (!a || !a.status) return o;
+      o['Status'] = a.status === 'VISITED' ? 'Visited' : 'Not visited';
+      o['On-Air date'] = a.onAirDate;
+      (a.visits || []).forEach((v, i) => {
+        o[`Visit ${i + 1} date`] = v.date;
+        o[`Visit ${i + 1} PAT status`] = PAT_LABELS[v.result] || '';
+      });
+      o['PAC date'] = a.pacDate;
+      o['Invoice date'] = a.invoiceDate;
+      o['Invoice number'] = a.invoiceNumber;
+      return o;
+    }
+
+    function accDiff(oldA, newA) {
+      const o = accFlat(oldA), n = accFlat(newA);
+      const keys = [...new Set([...Object.keys(o), ...Object.keys(n)])];
+      const at = accNowStamp(), by = accCurrentUser();
+      const out = [];
+      keys.forEach(k => {
+        const a = o[k] || '', b = n[k] || '';
+        if (a === b) return;
+        out.push({ at, by, text: !a ? `${k} set to ${b}` : (!b ? `${k} cleared (was ${a})` : `${k}: ${a} → ${b}`) });
+      });
+      return out;
+    }
+
+    function saveAcceptance() {
+      const site = sites.find(x => x.id === accSiteId);
+      if (!site || !accDraft) return;
+      const d = accDraft;
+      if (!d.status) { alert('Please choose Visited or Not Visited first.'); return; }
+      if (!d.onAirDate) { alert('On-Air date is required - the acceptance delay is counted from it.'); return; }
+
+      let visits = [];
+      if (d.status === 'VISITED') {
+        visits = d.visits.filter((v, i) => i === 0 || v.date || v.result);   // drop empty follow-up rows
+        if (!visits[0] || !visits[0].date) { alert('Visit date is required.'); return; }
+        if (visits.some(v => v.result && !v.date)) { alert('Every visit that has a PAT status needs its visit date.'); return; }
+      }
+
+      const lastResult = visits.length ? visits[visits.length - 1].result : '';
+      const clean = {
+        status: d.status,
+        onAirDate: d.onAirDate || '',
+        visits,
+        pacDate: '', invoiceDate: '', invoiceNumber: '',
+        log: []
+      };
+      if (d.status === 'VISITED' && lastResult === 'ACCEPTED') {
+        clean.pacDate = d.pacDate || '';
+        clean.invoiceDate = d.invoiceDate || '';
+        clean.invoiceNumber = (d.invoiceNumber || '').trim();
+      }
+      const wasAccepted = acceptanceInfo(site).accepted;
+      const entries = accDiff(site.acceptance, clean);
+      clean.log = ((site.acceptance && site.acceptance.log) || []).concat(entries).slice(-200);
+
+      site.acceptance = clean;
+      saveSites();
+      renderSites();
+      closeModal('acceptanceModal');
+      const nowInfo = acceptanceInfo(site);
+      if (nowInfo.accepted && !wasAccepted) {
+        notifyPhone('Site Accepted', `${site.siteId} is now Accepted - acceptance delay ${nowInfo.delay !== null ? nowInfo.delay + 'd (' + nowInfo.pct + '% deduction)' : 'n/a'}${notifyUserTag()}`, ['white_check_mark']);
+      }
+      showToast(entries.length ? `Acceptance saved for ${site.siteId}` : 'No changes to save');
+    }
+
+    function openAcceptanceHistory() {
+      const site = sites.find(x => x.id === accSiteId);
+      if (!site) return;
+      const a = accCopy(site.acceptance);
+      const info = acceptanceInfo(site);
+      const m = calculateSiteMetrics(site);
+
+      document.getElementById('historyModalTitle').textContent = `Acceptance History & Log — ${site.siteId}`;
+      document.getElementById('historyModalSubtitle').textContent = `${info.set ? info.label : 'No acceptance data saved yet'}${info.delay !== null ? ' | Acceptance Delay: ' + info.delay + 'd (' + info.pct + '%)' + (info.running ? ' running' : '') : ''}`;
+
+      const delivered = !!accAcceptedVisit(a);
+      const events = [];
+      if (site.finishDate) events.push({ date: site.finishDate, badge: 'FINISHED', badgeClass: 'bg-indigo-100 text-indigo-800 border border-indigo-300', title: 'Site Execution Finished', detail: `Deduction: ${m.deductionPct}%.`, dot: 'bg-indigo-500' });
+      if (a.onAirDate) events.push({ date: a.onAirDate, badge: 'ON-AIR', badgeClass: 'bg-sky-100 text-sky-800 border border-sky-300', title: 'Site On-Air', detail: 'Acceptance delay counting starts from this date (2% for every week until Accepted).', dot: 'bg-sky-500' });
+      a.visits.forEach((v, i) => {
+        if (!v.date) return;
+        const r = v.result;
+        const badge = r === 'ACCEPTED' ? ['PAT ACCEPTED', 'bg-emerald-100 text-emerald-800 border border-emerald-300', 'bg-emerald-500']
+          : r === 'ACCEPTED_WITH_COMMENTS' ? ['ACCEPTED W/ COMMENTS', 'bg-amber-100 text-amber-800 border border-amber-300', 'bg-amber-500']
+          : r === 'REJECTED' ? ['REJECTED', 'bg-rose-100 text-rose-800 border border-rose-300', 'bg-rose-500']
+          : ['PAT PENDING', 'bg-slate-200 text-slate-700', 'bg-slate-400'];
+        events.push({
+          date: v.date, badge: badge[0], badgeClass: badge[1], dot: badge[2],
+          title: accVisitName(i),
+          detail: `PAT status: <strong>${r ? PAT_LABELS[r] : 'Pending'}</strong>${i > 0 ? ' &bull; <em>Re-visit after the previous result</em>' : ''}`
+        });
+      });
+      if (delivered && a.pacDate) events.push({ date: a.pacDate, badge: 'PAC', badgeClass: 'bg-emerald-100 text-emerald-800 border border-emerald-300', title: 'PAC Issued', detail: '', dot: 'bg-emerald-500' });
+      if (delivered && a.invoiceDate) events.push({ date: a.invoiceDate, badge: 'INVOICE', badgeClass: 'bg-indigo-100 text-indigo-800 border border-indigo-300', title: 'Invoice Issued', detail: a.invoiceNumber ? `Invoice No. <strong>${accEsc(a.invoiceNumber)}</strong>` : 'Invoice number not entered yet.', dot: 'bg-indigo-500' });
+      events.sort((x, y) => x.date.localeCompare(y.date));
+
+      const cell = (k, v) => `<div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5"><div class="text-slate-500">${k}</div><div class="font-bold text-slate-900 mt-0.5">${v || '—'}</div></div>`;
+      const first = a.visits[0] && a.visits[0].date;
+      const logRows = a.log.length
+        ? a.log.slice().reverse().map(e => `
+            <tr class="border-t border-slate-200">
+              <td class="px-3 py-2 font-medium whitespace-nowrap">${accEsc(e.at)}</td>
+              <td class="px-3 py-2 text-slate-600">${accEsc(e.by) || '—'}</td>
+              <td class="px-3 py-2">${accEsc(e.text)}</td>
+            </tr>`).join('')
+        : `<tr><td colspan="3" class="px-3 py-4 text-center text-slate-400 italic">No edits recorded yet.</td></tr>`;
+
+      document.getElementById('historyModalBody').innerHTML = `
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          ${cell('Status', info.set ? info.label : 'Not set')}
+          ${cell('On-Air Date', a.onAirDate)}
+          ${cell('First Visit', first)}
+          ${cell('Acceptance Delay', info.delay !== null ? info.delay + 'd' + (info.running ? ' (running)' : '') : '')}
+          ${cell('Acceptance Deduction', info.delay !== null ? info.pct + '%' : '')}
+          ${cell('Visits', a.visits.length ? String(a.visits.length) : '')}
+          ${delivered ? cell('PAC Date', a.pacDate) + cell('Invoice Date', a.invoiceDate) + cell('Invoice Number', accEsc(a.invoiceNumber)) : ''}
+        </div>
+
+        <div>
+          <h4 class="font-bold text-slate-900 text-sm mb-3">Chronological Activity Log</h4>
+          ${events.length ? `
+          <div class="relative border-l-2 border-slate-200 ml-3 space-y-4">
+            ${events.map(ev => `
+              <div class="ml-5 relative">
+                <span class="w-3 h-3 rounded-full ${ev.dot} ring-4 ring-white absolute -left-[27px] top-1"></span>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-bold text-slate-900">${ev.date}</span>
+                  <span class="px-2 py-0.5 text-[11px] font-bold rounded ${ev.badgeClass}">${ev.badge}</span>
+                  <span class="font-semibold text-slate-800">${ev.title}</span>
+                </div>
+                ${ev.detail ? `<p class="text-slate-600 mt-1 leading-relaxed">${ev.detail}</p>` : ''}
+              </div>`).join('')}
+          </div>` : '<div class="text-slate-400 italic">Nothing recorded yet.</div>'}
+        </div>
+
+        <div>
+          <h4 class="font-bold text-slate-900 text-sm mb-2">Edit Log (${a.log.length})</h4>
+          <div class="border border-slate-200 rounded-xl overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-slate-100 text-slate-700 font-semibold"><tr><th class="px-3 py-2">When</th><th class="px-3 py-2">By</th><th class="px-3 py-2">Change</th></tr></thead>
+              <tbody>${logRows}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+      openModal('historyModal');
+    }
+    // ================= /Acceptance =================
+
+    function openHistoryModal(internalId) {
+      const site = sites.find(s => s.id === internalId);
+      if (!site) return;
+
+      const m = calculateSiteMetrics(site);
+      const today = todayISO();
+
+      document.getElementById('historyModalTitle').textContent = `Site History & Timeline Log — ${site.siteId}`;
+      document.getElementById('historyModalSubtitle').textContent = `${SLA_CONFIG[site.type].label} (SLA: ${m.slaTarget} Days) | ${m.totalDelay > 0 ? 'Delay: ' + m.totalDelay + 'd' : 'No Delay'} | Deduction: ${m.deductionPct}%`;
+
+      const s1EndLabel = site.startDate ? site.startDate : `${today} (Ongoing)`;
+      const s2StartLabel = site.startDate ? site.startDate : 'Not Started Yet';
+      const s2EndLabel = site.finishDate ? site.finishDate : (site.startDate ? `${today} (Ongoing)` : '—');
+
+      const events = [];
+      events.push({
+        date: site.cgaDate,
+        badge: 'CGA ISSUED',
+        badgeClass: 'bg-slate-200 text-slate-800',
+        title: 'Stage 1 Started (CGA Date)',
+        detail: '5-day contractor mobilization grace period started.'
+      });
+
+      site.stops.forEach((st, idx) => {
+        const endRef = st.endDate || (st.stage === 'STAGE1' ? (site.startDate || today) : (site.finishDate || today));
+        const dur = diffDays(st.startDate, endRef);
+        const stageLabel = st.stage === 'STAGE1' ? 'Stage 1 (CGA -> Start)' : 'Stage 2 (Start -> Finish)';
+        const isJustified = st.type === 'JUSTIFIED';
+
+        events.push({
+          date: st.startDate,
+          badge: isJustified ? 'STOP (JUSTIFIED)' : 'STOP (UNJUSTIFIED)',
+          badgeClass: isJustified ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-rose-100 text-rose-800 border border-rose-300',
+          title: `Stop #${idx + 1} Started — ${stageLabel}`,
+          detail: `From <strong>${st.startDate}</strong> to <strong>${st.endDate || 'Ongoing (' + today + ')'}</strong> (${dur} day${dur === 1 ? '' : 's'}) &bull; <em>${isJustified ? 'Deducted from elapsed days' : 'Counted in elapsed days'}</em><br/><span class="text-slate-700 font-medium">Reason:</span> ${st.reason}`
+        });
+
+        if (st.endDate) {
+          events.push({
+            date: st.endDate,
+            badge: 'RESUMED',
+            badgeClass: 'bg-sky-100 text-sky-800 border border-sky-300',
+            title: `Work Resumed (End of Stop #${idx + 1})`,
+            detail: `Closed stop interval of ${dur} day${dur === 1 ? '' : 's'}.`
+          });
+        }
+      });
+
+      if (site.startDate) {
+        events.push({
+          date: site.startDate,
+          badge: 'EXECUTION START',
+          badgeClass: 'bg-emerald-100 text-emerald-800 border border-emerald-300',
+          title: 'Stage 1 Ended & Stage 2 Execution Started',
+          detail: `Stage 1 Net: ${m.stage1Net}d. Stage 2 started (total SLA: ${m.slaTarget}d).`
+        });
+      }
+
+      if (site.finishDate) {
+        events.push({
+          date: site.finishDate,
+          badge: 'FINISHED',
+          badgeClass: 'bg-indigo-100 text-indigo-800 border border-indigo-300',
+          title: 'Site Execution Finished',
+          detail: `Stage 1 + Stage 2 Net: ${m.totalNet}d vs SLA ${m.slaTarget}d → ${m.totalDelay > 0 ? 'Delay ' + m.totalDelay + 'd' : 'No Delay'}. Final Deduction: ${m.deductionPct}%.`
+        });
+      }
+
+      events.sort((a, b) => a.date.localeCompare(b.date));
+
+      const stopsTableRows = site.stops.length === 0
+        ? `<tr><td colspan="7" class="px-3 py-4 text-center text-slate-400 italic">No stops recorded for this site.</td></tr>`
+        : site.stops.map((st, i) => {
+            const endRef = st.endDate || (st.stage === 'STAGE1' ? (site.startDate || today) : (site.finishDate || today));
+            const dur = diffDays(st.startDate, endRef);
+            const isJust = st.type === 'JUSTIFIED';
+            return `
+              <tr class="border-t border-slate-200">
+                <td class="px-3 py-2 font-semibold text-slate-700">#${i + 1}</td>
+                <td class="px-3 py-2">${st.stage === 'STAGE1' ? 'Stage 1 (Pre-Start)' : 'Stage 2 (Execution)'}</td>
+                <td class="px-3 py-2">
+                  <span class="px-2 py-0.5 rounded font-semibold ${isJust ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'}">
+                    ${isJust ? 'Justified' : 'Unjustified'}
+                  </span>
+                </td>
+                <td class="px-3 py-2 font-medium">${st.startDate}</td>
+                <td class="px-3 py-2 font-medium">${st.endDate || '<span class="text-amber-600 font-bold">Active</span>'}</td>
+                <td class="px-3 py-2 font-bold">${dur}d</td>
+                <td class="px-3 py-2 text-slate-600">${st.reason}</td>
+              </tr>
+            `;
+          }).join('');
+
+      document.getElementById('historyModalBody').innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-slate-900 text-sm">Stage 1: CGA &rarr; Start</span>
+              <span class="flex gap-1.5">
+                <span class="px-2 py-0.5 rounded font-bold bg-slate-200 text-slate-700">Net: ${m.stage1Net}d</span>
+                <span class="px-2 py-0.5 rounded font-bold ${m.stage1Delay > 0 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">Current Delay for Stage 1: ${m.stage1Delay}d (${m.stage1DeductionPct}%)</span>
+              </span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1 text-slate-600">
+              <div><span class="text-slate-400">Started:</span> <strong class="text-slate-800">${site.cgaDate}</strong></div>
+              <div><span class="text-slate-400">Ended:</span> <strong class="text-slate-800">${s1EndLabel}</strong></div>
+              <div><span class="text-slate-400">Gross Days:</span> <strong>${m.stage1Gross}d</strong></div>
+              <div><span class="text-slate-400">Justified Stops:</span> <strong class="text-amber-700">-${m.stage1Justified}d</strong></div>
+              <div><span class="text-slate-400">Net Days:</span> <strong>${m.stage1Net}d</strong></div>
+              <div><span class="text-slate-400">Allowed:</span> <strong>${SLA_EXTRA_DAYS}d</strong></div>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-slate-900 text-sm">Stage 2: Start &rarr; Finish</span>
+              <span class="flex gap-1.5">
+                <span class="px-2 py-0.5 rounded font-bold bg-slate-200 text-slate-700">Net: ${m.stage2Net}d</span>
+                <span class="px-2 py-0.5 rounded font-bold ${m.stage2Delay > 0 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">Current Delay for Stage 2: ${m.stage2Delay}d (${m.stage2DeductionPct}%)</span>
+              </span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1 text-slate-600">
+              <div><span class="text-slate-400">Started:</span> <strong class="text-slate-800">${s2StartLabel}</strong></div>
+              <div><span class="text-slate-400">Ended:</span> <strong class="text-slate-800">${s2EndLabel}</strong></div>
+              <div><span class="text-slate-400">Gross Days:</span> <strong>${m.stage2Gross}d</strong></div>
+              <div><span class="text-slate-400">Justified Stops:</span> <strong class="text-amber-700">-${m.stage2Justified}d</strong></div>
+              <div><span class="text-slate-400">Net Days:</span> <strong>${m.stage2Net}d</strong></div>
+              <div><span class="text-slate-400">Allowed:</span> <strong>${m.baseSla}d</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-xl border p-3 font-semibold ${m.totalDelay > 0 ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-emerald-50 border-emerald-200 text-emerald-700'}">
+          Stage 1 + Stage 2 = ${m.totalNet}d &nbsp;|&nbsp; SLA = ${m.slaTarget}d &nbsp;&rarr;&nbsp;
+          ${m.totalDelay > 0 ? 'Delay: ' + m.totalDelay + ' days' : 'No Delay (' + m.remaining + ' days remaining)'}
+        </div>
+
+        <div>
+          <h4 class="font-bold text-slate-900 text-sm mb-2">Stops &amp; Hold Intervals (${site.stops.length})</h4>
+          <div class="border border-slate-200 rounded-xl overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-slate-100 text-slate-700 font-semibold">
+                <tr>
+                  <th class="px-3 py-2">#</th>
+                  <th class="px-3 py-2">Stage</th>
+                  <th class="px-3 py-2">Type</th>
+                  <th class="px-3 py-2">Stop Date</th>
+                  <th class="px-3 py-2">Resume Date</th>
+                  <th class="px-3 py-2">Days</th>
+                  <th class="px-3 py-2">Reason</th>
+                </tr>
+              </thead>
+              <tbody>${stopsTableRows}</tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="font-bold text-slate-900 text-sm mb-3">Chronological Activity Log</h4>
+          <div class="relative border-l-2 border-slate-200 ml-3 space-y-4">
+            ${events.map(ev => `
+              <div class="ml-5 relative">
+                <span class="w-3 h-3 rounded-full bg-blue-600 ring-4 ring-white absolute -left-[27px] top-1"></span>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-bold text-slate-900">${ev.date}</span>
+                  <span class="px-2 py-0.5 text-[11px] font-bold rounded ${ev.badgeClass}">${ev.badge}</span>
+                  <span class="font-semibold text-slate-800">${ev.title}</span>
+                </div>
+                <p class="text-slate-600 mt-1 leading-relaxed">${ev.detail}</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      openModal('historyModal');
+    }
+
+    function openAddSiteModal() {
+      document.getElementById('newSiteId').value = '';
+      document.getElementById('newSiteType').value = 'RT';
+      document.getElementById('newSiteCga').value = todayISO();
+      openModal('addSiteModal');
+    }
+
+    function saveNewSite() {
+      const siteId = document.getElementById('newSiteId').value.trim();
+      const type = document.getElementById('newSiteType').value;
+      const cgaDate = document.getElementById('newSiteCga').value;
+
+      if (!siteId || !cgaDate) {
+        alert('Please enter both Site ID and CGA Date.');
+        return;
+      }
+
+      sites.unshift({
+        id: 'site-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        siteId,
+        type,
+        cgaDate,
+        startDate: null,
+        finishDate: null,
+        stops: []
+      });
+
+      saveSites();
+      closeModal('addSiteModal');
+      renderSites();
+      showToast(`Site ${siteId} added successfully.`);
+      openSheetData(sites[0].id);
+      notifyPhone('New site added', `${siteId} (${SLA_CONFIG[type] ? SLA_CONFIG[type].label : type}) - CGA ${cgaDate}${notifyUserTag()}`, ['new']);
+    }
+
+    function triggerAction(internalId, actionType) {
+      const site = sites.find(s => s.id === internalId);
+      if (!site) return;
+
+      pendingAction = { internalId, actionType };
+      const titleEl = document.getElementById('actionModalTitle');
+      const subEl = document.getElementById('actionModalSubtitle');
+      const dateInput = document.getElementById('actionDateInput');
+      const reasonWrapper = document.getElementById('stopReasonWrapper');
+      const reasonInput = document.getElementById('stopReasonInput');
+      const confirmBtn = document.getElementById('actionConfirmBtn');
+
+      dateInput.value = todayISO();
+      reasonInput.value = '';
+      reasonWrapper.classList.add('hidden');
+      confirmBtn.className = 'px-4 py-2 text-xs font-semibold text-white rounded-lg bg-blue-600 hover:bg-blue-700';
+
+      if (actionType === 'START') {
+        titleEl.textContent = `Start Execution — ${site.siteId}`;
+        subEl.textContent = `CGA Date: ${site.cgaDate} (5-day grace period applies)`;
+        confirmBtn.textContent = 'Confirm Start';
+        confirmBtn.className = 'px-4 py-2 text-xs font-semibold text-white rounded-lg bg-emerald-600 hover:bg-emerald-700';
+      } else if (actionType === 'STOP_JUSTIFIED') {
+        titleEl.textContent = `Stop With Justification — ${site.siteId}`;
+        subEl.textContent = 'Period until Resume will be deducted from elapsed time.';
+        reasonWrapper.classList.remove('hidden');
+        confirmBtn.textContent = 'Confirm Justified Stop';
+        confirmBtn.className = 'px-4 py-2 text-xs font-semibold text-white rounded-lg bg-amber-600 hover:bg-amber-700';
+      } else if (actionType === 'STOP_UNJUSTIFIED') {
+        titleEl.textContent = `Stop Without Justification — ${site.siteId}`;
+        subEl.textContent = 'Period will remain counted toward total elapsed days.';
+        reasonWrapper.classList.remove('hidden');
+        confirmBtn.textContent = 'Confirm Unjustified Stop';
+        confirmBtn.className = 'px-4 py-2 text-xs font-semibold text-white rounded-lg bg-rose-600 hover:bg-rose-700';
+      } else if (actionType === 'RESUME') {
+        titleEl.textContent = `Resume Work — ${site.siteId}`;
+        subEl.textContent = 'Closes the current active stop interval.';
+        confirmBtn.textContent = 'Confirm Resume';
+        confirmBtn.className = 'px-4 py-2 text-xs font-semibold text-white rounded-lg bg-sky-600 hover:bg-sky-700';
+      } else if (actionType === 'FINISH') {
+        titleEl.textContent = `Finish Site — ${site.siteId}`;
+        subEl.textContent = `Start Date: ${site.startDate}`;
+        confirmBtn.textContent = 'Confirm Finish';
+        confirmBtn.className = 'px-4 py-2 text-xs font-semibold text-white rounded-lg bg-indigo-600 hover:bg-indigo-700';
+      }
+
+      openModal('actionModal');
+    }
+
+    function confirmAction() {
+      if (!pendingAction) return;
+      const { internalId, actionType } = pendingAction;
+      const site = sites.find(s => s.id === internalId);
+      if (!site) return;
+
+      const selectedDate = document.getElementById('actionDateInput').value;
+      if (!selectedDate) {
+        alert('Please select a valid date.');
+        return;
+      }
+
+      const activeStop = site.stops.find(st => !st.endDate);
+
+      if (actionType === 'START') {
+        if (selectedDate < site.cgaDate) {
+          alert('Start Date cannot be earlier than CGA Date.');
+          return;
+        }
+        if (activeStop) {
+          activeStop.endDate = selectedDate;
+        }
+        site.startDate = selectedDate;
+      } else if (actionType === 'STOP_JUSTIFIED' || actionType === 'STOP_UNJUSTIFIED') {
+        const reason = document.getElementById('stopReasonInput').value.trim();
+        if (!reason) {
+          alert('Please enter the stop reason (it will be saved in Site History & export log).');
+          return;
+        }
+        const stage = site.startDate ? 'STAGE2' : 'STAGE1';
+        const minDate = stage === 'STAGE2' ? site.startDate : site.cgaDate;
+        if (selectedDate < minDate) {
+          alert(`Stop date cannot be earlier than ${minDate}.`);
+          return;
+        }
+        site.stops.push({
+          stage,
+          type: actionType === 'STOP_JUSTIFIED' ? 'JUSTIFIED' : 'UNJUSTIFIED',
+          startDate: selectedDate,
+          endDate: null,
+          reason
+        });
+      } else if (actionType === 'RESUME') {
+        if (activeStop) {
+          if (selectedDate < activeStop.startDate) {
+            alert(`Resume date cannot be earlier than Stop Start Date (${activeStop.startDate}).`);
+            return;
+          }
+          activeStop.endDate = selectedDate;
+        }
+      } else if (actionType === 'FINISH') {
+        if (selectedDate < site.startDate) {
+          alert(`Finish Date cannot be earlier than Start Date (${site.startDate}).`);
+          return;
+        }
+        if (activeStop) {
+          activeStop.endDate = selectedDate;
+        }
+        site.finishDate = selectedDate;
+      }
+
+      saveSites();
+      closeModal('actionModal');
+      renderSites();
+      showToast(`Updated ${site.siteId} (${actionType.replace('_', ' ')}).`);
+    }
+
+    function openEditDetails(internalId) {
+      const site = sites.find(s => s.id === internalId);
+      if (!site) return;
+      editingInternalId = internalId;
+
+      document.getElementById('editSiteId').value = site.siteId;
+      document.getElementById('editSiteType').value = site.type;
+      document.getElementById('editSiteCga').value = site.cgaDate || '';
+      document.getElementById('editSiteStart').value = site.startDate || '';
+      document.getElementById('editSiteFinish').value = site.finishDate || '';
+
+      draftEditStops = JSON.parse(JSON.stringify(site.stops || []));
+      renderEditStopsList();
+
+      openModal('editDetailsModal');
+    }
+
+    function addEditStopRow(stopType) {
+      const cgaVal = document.getElementById('editSiteCga').value || todayISO();
+      const startVal = document.getElementById('editSiteStart').value;
+      const finishVal = document.getElementById('editSiteFinish').value;
+
+      const defaultStage = startVal ? 'STAGE2' : 'STAGE1';
+      const defaultStart = startVal || cgaVal;
+      const defaultEnd = finishVal || todayISO();
+
+      draftEditStops.push({
+        stage: defaultStage,
+        type: stopType,
+        startDate: defaultStart,
+        endDate: defaultEnd,
+        reason: ''
+      });
+      renderEditStopsList();
+    }
+
+    function updateDraftStop(index, field, value) {
+      if (!draftEditStops[index]) return;
+      draftEditStops[index][field] = value === '' && field === 'endDate' ? null : value;
+    }
+
+    function removeDraftStop(index) {
+      draftEditStops.splice(index, 1);
+      renderEditStopsList();
+    }
+
+    function renderEditStopsList() {
+      document.getElementById('editStopsCount').textContent = draftEditStops.length;
+      const container = document.getElementById('editStopsList');
+
+      if (draftEditStops.length === 0) {
+        container.innerHTML = `
+          <div class="p-4 text-center text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-300">
+            No stops added yet. Click "+ Justified Stop" or "+ Unjustified Stop" above to add one.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = draftEditStops.map((st, idx) => {
+        const isJust = st.type === 'JUSTIFIED';
+        return `
+          <div class="p-3.5 rounded-xl border ${isJust ? 'border-amber-200 bg-amber-50/40' : 'border-rose-200 bg-rose-50/40'} space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-bold text-slate-800">Stop #${idx + 1}</span>
+                <select onchange="updateDraftStop(${idx}, 'type', this.value); renderEditStopsList();" class="px-2 py-1 rounded border border-slate-300 bg-white font-semibold ${isJust ? 'text-amber-800' : 'text-rose-800'}">
+                  <option value="JUSTIFIED" ${st.type === 'JUSTIFIED' ? 'selected' : ''}>With Justification</option>
+                  <option value="UNJUSTIFIED" ${st.type === 'UNJUSTIFIED' ? 'selected' : ''}>Without Justification</option>
+                </select>
+                <select onchange="updateDraftStop(${idx}, 'stage', this.value)" class="px-2 py-1 rounded border border-slate-300 bg-white text-slate-700 font-medium">
+                  <option value="STAGE1" ${st.stage === 'STAGE1' ? 'selected' : ''}>Stage 1 (CGA &rarr; Start)</option>
+                  <option value="STAGE2" ${st.stage === 'STAGE2' ? 'selected' : ''}>Stage 2 (Start &rarr; Finish)</option>
+                </select>
+              </div>
+              <button type="button" onclick="removeDraftStop(${idx})" class="text-rose-600 hover:text-rose-800 font-semibold px-2 py-0.5 rounded hover:bg-rose-100 transition">
+                Remove
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Stop Start Date *</label>
+                <input type="date" value="${st.startDate || ''}" onchange="updateDraftStop(${idx}, 'startDate', this.value)" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Resume Date (Leave empty if still active)</label>
+                <input type="date" value="${st.endDate || ''}" onchange="updateDraftStop(${idx}, 'endDate', this.value)" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Stop Reason / Justification Note *</label>
+              <input type="text" value="${(st.reason || '').replace(/"/g, '&quot;')}" oninput="updateDraftStop(${idx}, 'reason', this.value)" placeholder="Enter stop reason..." class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white" />
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function saveSiteEdits() {
+      const site = sites.find(s => s.id === editingInternalId);
+      if (!site) return;
+
+      const newId = document.getElementById('editSiteId').value.trim();
+      const newType = document.getElementById('editSiteType').value;
+      const newCga = document.getElementById('editSiteCga').value;
+      const newStart = document.getElementById('editSiteStart').value || null;
+      const newFinish = document.getElementById('editSiteFinish').value || null;
+
+      if (!newId || !newCga) {
+        alert('Site ID and CGA Date are required.');
+        return;
+      }
+      if (newFinish && !newStart) {
+        alert('Cannot set a Finish Date without a Start Date.');
+        return;
+      }
+      if (newStart && newStart < newCga) {
+        alert('Start Date cannot precede CGA Date.');
+        return;
+      }
+      if (newFinish && newStart && newFinish < newStart) {
+        alert('Finish Date cannot precede Start Date.');
+        return;
+      }
+
+      for (let i = 0; i < draftEditStops.length; i++) {
+        const st = draftEditStops[i];
+        if (!st.startDate) {
+          alert(`Stop #${i + 1}: Please select a Stop Start Date.`);
+          return;
+        }
+        if (!st.reason || !st.reason.trim()) {
+          alert(`Stop #${i + 1}: Please enter a stop reason.`);
+          return;
+        }
+        if (st.endDate && st.endDate < st.startDate) {
+          alert(`Stop #${i + 1}: Resume Date cannot precede Stop Start Date.`);
+          return;
+        }
+        if (st.stage === 'STAGE2' && !newStart) {
+          alert(`Stop #${i + 1}: Stage 2 stops require a valid Site Start Date.`);
+          return;
+        }
+        if (st.stage === 'STAGE1' && st.startDate < newCga) {
+          alert(`Stop #${i + 1}: Stage 1 Stop Start Date cannot precede CGA Date (${newCga}).`);
+          return;
+        }
+        if (st.stage === 'STAGE2' && newStart && st.startDate < newStart) {
+          alert(`Stop #${i + 1}: Stage 2 Stop Start Date cannot precede Start Date (${newStart}).`);
+          return;
+        }
+        if (newFinish && !st.endDate) {
+          st.endDate = newFinish;
+        }
+      }
+
+      site.siteId = newId;
+      site.type = newType;
+      site.cgaDate = newCga;
+      site.startDate = newStart;
+      site.finishDate = newFinish;
+      site.stops = draftEditStops.map(st => ({
+        stage: st.stage,
+        type: st.type,
+        startDate: st.startDate,
+        endDate: st.endDate || null,
+        reason: st.reason.trim()
+      }));
+
+      saveSites();
+      closeModal('editDetailsModal');
+      renderSites();
+      showToast(`Saved all edits & stops for ${site.siteId}.`);
+    }
+
+    function deleteSite(internalId) {
+      const site = sites.find(s => s.id === internalId);
+      if (!site) return;
+      if (confirm(`Delete site "${site.siteId}" permanently?`)) {
+        sites = sites.filter(s => s.id !== internalId);
+        saveSites();
+        renderSites();
+        showToast(`Deleted site ${site.siteId}.`);
+      }
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function clearAllFilters() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('statusFilter').value = 'ALL';
+      document.getElementById('typeFilter').value = 'ALL';
+      renderSites();
+    }
+
+    function normalizeExcelDate(val) {
+      if (!val) return '';
+      if (typeof val === 'number') {
+        const parsed = XLSX.SSF.parse_date_code(val);
+        if (parsed) {
+          const y = parsed.y;
+          const m = String(parsed.m).padStart(2, '0');
+          const d = String(parsed.d).padStart(2, '0');
+          return `${y}-${m}-${d}`;
+        }
+      }
+      const str = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+      const dObj = new Date(str);
+      if (!isNaN(dObj.getTime())) {
+        return dObj.toISOString().split('T')[0];
+      }
+      return '';
+    }
+
+    function handleExcelImport(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const norm = k => String(k).toLowerCase().replace(/[^a-z]/g, '');
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+          let added = 0, filled = 0;
+          rows.forEach(raw => {
+            const row = {};
+            Object.keys(raw).forEach(k => row[norm(k)] = raw[k]);
+            const siteId = String(row.siteid || '').trim();
+            if (!siteId) return;
+            const data = {};
+            SHEET_FIELDS.forEach(([key, , header]) => {
+              const text = String(row[norm(header)] ?? '').trim();
+              if (text) data[key] = text;
+            });
+            const old = sites.find(x => x.siteId.trim().toUpperCase() === siteId.toUpperCase());
+            if (old) {
+              let changed = false;
+              Object.keys(data).forEach(k => { if (!old[k]) { old[k] = data[k]; changed = true; } });
+              if (changed) filled++;
+              return;
+            }
+            const cgaDate = normalizeExcelDate(row.cgadate);
+            if (!cgaDate) return;
+            const kindText = String(row.type || row.sitetype || '').toUpperCase();
+            const struct = String(row.structure || '').trim().toUpperCase();
+            let type = 'SHARING';
+            if (!kindText.includes('SHAR')) {
+              const t = struct || kindText;
+              if (t.startsWith('RT')) type = 'RT';
+              else if (t.startsWith('GF')) type = 'GF';
+            }
+            sites.unshift({
+              id: 'imp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+              siteId, type, cgaDate,
+              startDate: normalizeExcelDate(row.startdate) || null,
+              finishDate: normalizeExcelDate(row.cwfdate) || null,
+              stops: [], ...data
+            });
+            added++;
+          });
+          saveSites();
+          renderSites();
+          showToast(`Imported: ${added} new, ${filled} completed.`);
+        } catch (err) {
+          alert('Failed to read Excel file.');
+          console.error(err);
+        }
+        event.target.value = '';
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function downloadTemplate() {
+      const wb = XLSX.utils.book_new();
+      const sampleRows = [
+        { 'site id': 'CAI-5001', 'cga date': todayISO(), 'site type': 'RT' },
+        { 'site id': 'GIZ-5002', 'cga date': todayISO(), 'site type': 'SHARING' },
+        { 'site id': 'ALX-5003', 'cga date': todayISO(), 'site type': 'GF' }
+      ];
+      const ws = XLSX.utils.json_to_sheet(sampleRows);
+      ws['!cols'] = [{ wch: 16 }, { wch: 15 }, { wch: 14 }];
+      XLSX.utils.book_append_sheet(wb, ws, 'Import_Template');
+      XLSX.writeFile(wb, 'Site_Import_Template.xlsx');
+    }
+
+    function exportFullData() {
+      if (sites.length === 0) {
+        alert('No sites available to export.');
+        return;
+      }
+
+      const summaryRows = [];
+      const stopsRows = [];
+
+      sites.forEach(site => {
+        const m = calculateSiteMetrics(site);
+        summaryRows.push({
+          'Site ID': site.siteId,
+          'Site Type': SLA_CONFIG[site.type]?.label || site.type,
+          'SLA Target incl. +5d (Days)': m.slaTarget,
+          'Current Status': m.status.replace('_', ' '),
+          'CGA Date': site.cgaDate,
+          'Start Date': site.startDate || 'Not Started',
+          'Finish Date': site.finishDate || 'In Progress',
+          'Stage 1 Gross Days': m.stage1Gross,
+          'Stage 1 Justified Stop (Days)': m.stage1Justified,
+          'Stage 1 Unjustified Stop (Days)': m.stage1Unjustified,
+          'Stage 1 Net Days': m.stage1Net,
+          'Current Delay for Stage 1 (>5d)': m.stage1Delay,
+          'Stage 2 Gross Days': m.stage2Gross,
+          'Stage 2 Justified Stop (Days)': m.stage2Justified,
+          'Stage 2 Unjustified Stop (Days)': m.stage2Unjustified,
+          'Stage 2 Net Days': m.stage2Net,
+          'Current Delay for Stage 2 (>base SLA)': m.stage2Delay,
+          'Total Net Days (S1+S2)': m.totalNet,
+          'Total Delay (Days)': m.totalDelay > 0 ? m.totalDelay : 'No Delay',
+          'Rounded Delay Weeks': m.roundedWeeks,
+          'Deduction (%)': m.deductionPct + '%',
+          'Acceptance Status': acceptanceInfo(site).set ? acceptanceInfo(site).label : '-',
+          'On-Air Date': (site.acceptance && site.acceptance.onAirDate) || '-',
+          'Acceptance Delay (Days)': acceptanceInfo(site).delay !== null ? acceptanceInfo(site).delay : '-',
+          'Acceptance Deduction (%)': acceptanceInfo(site).delay !== null ? acceptanceInfo(site).pct + '%' : '-',
+          'Number of Visits': (site.acceptance && site.acceptance.visits ? site.acceptance.visits.length : 0),
+          'Last PAT Status': (() => { const v = site.acceptance && site.acceptance.visits; const l = v && v[v.length - 1]; return l && l.result ? PAT_LABELS[l.result] : '-'; })(),
+          'PAT Date (last visit)': acceptanceInfo(site).patDate || '-',
+          'PAC Date': acceptanceInfo(site).pacDate || '-',
+          'Invoice Date': (acceptanceInfo(site).accepted && site.acceptance.invoiceDate) || '-',
+          'Invoice Number': acceptanceInfo(site).invoiceNumber || '-',
+          'Notes': siteNotes(site).map(n => `[${n.at}] ${n.text}`).join(' | ') || '-'
+        });
+
+        if (site.stops.length === 0) {
+          stopsRows.push({
+            'Site ID': site.siteId,
+            'Stage': '-',
+            'Stop Type': 'No Stops Recorded',
+            'Stop Start Date': '-',
+            'Resume Date': '-',
+            'Duration (Days)': 0,
+            'Stop Reason / Justification': '-'
+          });
+        } else {
+          site.stops.forEach(st => {
+            const endRef = st.endDate || (st.stage === 'STAGE1' ? (site.startDate || todayISO()) : (site.finishDate || todayISO()));
+            stopsRows.push({
+              'Site ID': site.siteId,
+              'Stage': st.stage === 'STAGE1' ? 'Stage 1 (CGA -> Start)' : 'Stage 2 (Start -> Finish)',
+              'Stop Type': st.type === 'JUSTIFIED' ? 'With Justification' : 'Without Justification',
+              'Stop Start Date': st.startDate,
+              'Resume Date': st.endDate || 'Still Active',
+              'Duration (Days)': diffDays(st.startDate, endRef),
+              'Stop Reason / Justification': st.reason
+            });
+          });
+        }
+      });
+
+      const wb = XLSX.utils.book_new();
+      const ws1 = XLSX.utils.json_to_sheet(summaryRows);
+      const ws2 = XLSX.utils.json_to_sheet(stopsRows);
+
+      ws1['!cols'] = Array(20).fill({ wch: 18 });
+      ws2['!cols'] = [{ wch: 16 }, { wch: 24 }, { wch: 22 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 45 }];
+
+      XLSX.utils.book_append_sheet(wb, ws1, 'Sites Summary & Penalties');
+      XLSX.utils.book_append_sheet(wb, ws2, 'Stops & Reasons Log');
+
+      XLSX.writeFile(wb, `Telecom_Sites_Full_Report_${todayISO()}.xlsx`);
+      showToast('Full Excel report exported successfully.');
+    }
+
+    function lpHover(card, open) {
+      if (!window.matchMedia('(hover: hover)').matches) return;
+      const d = card.querySelector('details');
+      if (d) d.open = open;
+    }
+
+    function landingGo(id) {
+      const site = sites.find(x => x.id === id);
+      if (!site) return;
+      hideLanding();
+      jumpToSite(site.siteId);
+    }
+
+    function loadHtml2Canvas() {
+      return new Promise((resolve, reject) => {
+        if (window.html2canvas) return resolve(window.html2canvas);
+        const el = document.createElement('script');
+        el.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+        el.onload = () => resolve(window.html2canvas);
+        el.onerror = () => reject(new Error('Could not load the screenshot library'));
+        document.head.appendChild(el);
+      });
+    }
+
+    // One click on the camera: save the whole dashboard as an image
+    function screenshotLanding() {
+      const landing = document.getElementById('landing');
+      landing.querySelectorAll('details').forEach(d => d.open = false);
+      captureLanding(null);
+    }
+
+    async function captureLanding(rect) {
+      const landing = document.getElementById('landing');
+      if (!landing) return;
+      showToast('Taking screenshot...');
+      try {
+        const html2canvas = await loadHtml2Canvas();
+        const w = landing.clientWidth, h = landing.scrollHeight, top = landing.scrollTop, scale = 2;
+        const full = await html2canvas(landing, {
+          scale, useCORS: true, backgroundColor: '#2b1150',
+          width: w, height: h, windowWidth: w, windowHeight: h, scrollX: 0, scrollY: 0,
+          onclone: doc => {
+            const l = doc.getElementById('landing');
+            l.style.position = 'absolute'; l.style.inset = 'auto'; l.style.top = '0'; l.style.left = '0';
+            l.style.width = w + 'px'; l.style.height = h + 'px'; l.style.overflow = 'visible';
+            doc.querySelectorAll('.lp-escape-bar').forEach(x => x.style.display = 'none');
+            doc.querySelectorAll('.lp-dd').forEach(x => x.remove());
+          }
+        });
+        let canvas = full;
+        if (rect) {
+          const x = Math.max(0, rect.x), y = Math.max(0, rect.y + top);
+          const cw = Math.min(rect.w, w - x), ch = Math.min(rect.h, h - y);
+          canvas = document.createElement('canvas');
+          canvas.width = Math.round(cw * scale); canvas.height = Math.round(ch * scale);
+          canvas.getContext('2d').drawImage(full, x * scale, y * scale, cw * scale, ch * scale, 0, 0, canvas.width, canvas.height);
+        }
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = `dashboard_${todayISO()}.png`;
+        document.body.appendChild(a); a.click(); a.remove();
+        showToast('Screenshot saved.');
+      } catch (err) {
+        console.error(err);
+        showToast('Screenshot failed - check internet');
+      }
+    }
+
+    function mapsLink(site) {
+      const lat = parseFloat(String(site.lat || '').replace(',', '.'));
+      const lng = parseFloat(String(site.lng || '').replace(',', '.'));
+      if (!isFinite(lat) || !isFinite(lng)) {
+        return ` <button type="button" onclick="openSheetData('${site.id}')" title="No location yet - click to add Lat / Long" class="inline-flex text-slate-300 hover:text-slate-500"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 00-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 00-7-7zm0 9.5A2.5 2.5 0 1112 6.5a2.5 2.5 0 010 5z"/></svg></button>`;
+      }
+      return ` <a href="https://www.google.com/maps/search/?api=1&query=${lat},${lng}" target="_blank" rel="noopener" title="Open location in Google Maps" class="inline-flex text-rose-600 hover:text-rose-700"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 00-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 00-7-7zm0 9.5A2.5 2.5 0 1112 6.5a2.5 2.5 0 010 5z"/></svg></a>`;
+    }
+
+    function jumpToSite(code) {
+      document.getElementById('searchInput').value = code;
+      document.getElementById('statusFilter').value = 'ALL';
+      document.getElementById('typeFilter').value = 'ALL';
+      renderSites();
+      const box = document.getElementById('sitesContainer');
+      if (box) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function renderSites() {
+      if (typeof landingVisible === 'function' && landingVisible()) renderLanding();
+      const searchVal = document.getElementById('searchInput').value.trim().toLowerCase();
+      const statusVal = document.getElementById('statusFilter').value;
+      const typeVal = document.getElementById('typeFilter').value;
+
+      const enriched = sites.map(s => ({ site: s, m: calculateSiteMetrics(s) }));
+
+      const codesOf = fn => enriched.filter(fn).map(x => x.site.siteId).sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' }));
+
+      // Each counter shows only the site codes it counts, in a dropdown on hover (tap on mobile)
+      const kpiCard = (label, codes, labelCls, valueCls, boxCls, dot) => `
+        <div class="kpi ${boxCls}" onclick="this.classList.toggle('open')">
+          <div class="text-xs ${labelCls} font-medium">${label}</div>
+          <div class="text-2xl font-bold ${valueCls} mt-1">${codes.length}</div>
+          <div class="kpi-dd" onclick="event.stopPropagation()">
+            <div class="kpi-dd-panel">
+              <div class="kpi-dd-head"><span>${label}</span><span class="kpi-dd-count">${codes.length}</span></div>
+              <div class="kpi-dd-list">
+                ${codes.length
+                  ? codes.map(c => `<button type="button" class="kpi-dd-item" data-site="${kpiEsc(c)}" onclick="jumpToSite(this.dataset.site)"><i style="background:${dot}"></i>${kpiEsc(c)}</button>`).join('')
+                  : '<div class="kpi-dd-empty">No sites</div>'}
+              </div>
+            </div>
+          </div>
+        </div>`;
+
+      const base = 'bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm';
+      const rose = 'bg-white p-3.5 rounded-xl border border-rose-200 bg-rose-50/40 shadow-sm';
+      const fin = x => x.m.status === 'FINISHED';
+      // Row 1: Rollout counters
+      document.getElementById('kpiCards').innerHTML =
+        kpiCard('Total Sites', codesOf(() => true), 'text-slate-500', 'text-slate-900', base + ' kpi-roll', '#5b2c91') +
+        kpiCard('Pre-Start (CGA)', codesOf(x => x.m.status === 'PRE_START'), 'text-slate-500', 'text-slate-700', base + ' kpi-roll', '#94a3b8') +
+        kpiCard('In Progress', codesOf(x => x.m.status === 'IN_PROGRESS'), 'text-emerald-600', 'text-emerald-700', base + ' kpi-roll', '#10b981') +
+        kpiCard('Stopped / Hold', codesOf(x => x.m.status === 'STOPPED'), 'text-amber-600', 'text-amber-700', base + ' kpi-roll', '#f59e0b') +
+        kpiCard('Finished', codesOf(fin), 'text-indigo-600', 'text-indigo-700', base + ' kpi-roll', '#6366f1') +
+        kpiCard('Finished with Deduction', codesOf(x => fin(x) && x.m.deductionPct > 0), 'text-rose-600', 'text-rose-700', rose + ' kpi-roll', '#f43f5e');
+      // Row 2: Acceptance counters
+      document.getElementById('kpiCardsAcc').innerHTML =
+        kpiCard('Accepted', codesOf(x => fin(x) && acceptanceInfo(x.site).accepted), 'text-teal-600', 'text-teal-700', base + ' kpi-acc lg:col-span-2', '#14b8a6') +
+        kpiCard('Pending Acceptance', codesOf(x => fin(x) && !acceptanceInfo(x.site).accepted), 'text-amber-600', 'text-amber-700', base + ' kpi-acc lg:col-span-2', '#f59e0b') +
+        kpiCard('Accepted with Deduction', codesOf(x => fin(x) && acceptanceInfo(x.site).accepted && acceptanceInfo(x.site).pct > 0), 'text-rose-600', 'text-rose-700', rose + ' kpi-acc lg:col-span-2', '#f43f5e');
+
+      const filtered = enriched.filter(({ site, m }) => {
+        const matchesSearch = !searchVal || site.siteId.toLowerCase().includes(searchVal);
+        const matchesStatus = statusVal === 'ALL' || m.status === statusVal;
+        const matchesType = typeVal === 'ALL' || site.type === typeVal;
+        return matchesSearch && matchesStatus && matchesType;
+      });
+
+      const container = document.getElementById('sitesContainer');
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-xl border border-slate-200 p-10 text-center text-slate-500">
+            <p class="text-sm font-medium">No matching sites found.</p>
+            <p class="text-xs mt-1">Adjust your search filter or add a new site.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(({ site, m }) => {
+        const dotStatus = (dot, text, label) => `<span class="inline-flex items-center gap-1.5 text-xs font-semibold ${text}"><i class="w-2 h-2 rounded-full ${dot} inline-block"></i>${label}</span>`;
+        const statusBadge = {
+          PRE_START:   dotStatus('bg-slate-400', 'text-slate-600', 'Pre-Start (CGA Stage)'),
+          IN_PROGRESS: dotStatus('bg-emerald-500', 'text-emerald-700', 'In Progress'),
+          STOPPED:     dotStatus('bg-amber-500', 'text-amber-700', `Stopped (${m.activeStop?.type === 'JUSTIFIED' ? 'Justified' : 'Unjustified'})`),
+          FINISHED:    dotStatus('bg-indigo-500', 'text-indigo-700', 'Finished')
+        }[m.status];
+
+        // Running delay (calculated up to today for open sites, up to finish date for finished ones)
+        const infoChip = (label, value, tone) => {
+          const t = {
+            red:   { bar: 'border-rose-500',    val: 'text-rose-700',    bg: 'bg-rose-50/70' },
+            green: { bar: 'border-emerald-500', val: 'text-emerald-700', bg: 'bg-emerald-50/70' },
+            gray:  { bar: 'border-slate-300',   val: 'text-slate-400',   bg: 'bg-slate-50' },
+            amber: { bar: 'border-amber-500',   val: 'text-amber-700',   bg: 'bg-amber-50/70' }
+          }[tone];
+          return `<div class="flex flex-col justify-center pl-2.5 pr-4 py-1 border-l-4 ${t.bar} ${t.bg} cursor-default select-none">
+            <span class="text-[10px] uppercase tracking-wide font-semibold text-slate-500 leading-tight">${label}</span>
+            <span class="text-sm font-extrabold ${t.val} leading-tight">${value}</span>
+          </div>`;
+        };
+        const stageChip = (label, d, pct) => d > 0
+          ? infoChip(label, `${pct}% <span class="font-semibold text-xs">(${d}d)</span>`, 'red')
+          : infoChip(label, '0%', 'green');
+        const stage1Badge = stageChip('Current Delay for Stage 1', m.stage1Delay, m.stage1DeductionPct);
+        const stage2Badge = site.startDate
+          ? stageChip('Current Delay for Stage 2', m.stage2Delay, m.stage2DeductionPct)
+          : infoChip('Current Delay for Stage 2', 'Not started', 'gray');
+        // Deduction = based on total delay: (Stage 1 + Stage 2 net days) compared with SLA (35 / 26 / 10)
+        const totalBadge = m.deductionPct > 0
+          ? infoChip('Deduction', `${m.deductionPct}%`, 'red')
+          : infoChip('Deduction', '0%', 'green');
+        // Acceptance tab (finished sites only): status + delay/deduction, hover for details
+        const accInfo = acceptanceInfo(site);
+        let accChips = '';
+        if (m.status === 'FINISHED') {
+          const delayChip = !accInfo.set ? '' : (accInfo.delay === null
+            ? infoChip('Acceptance Delay', 'Set On-Air date', 'gray')
+            : (accInfo.delay > 0
+                ? infoChip('Acceptance Delay', `${accInfo.pct}% <span class="font-semibold text-xs">(${accInfo.delay}d${accInfo.running ? ', running' : ''})</span>`, 'red')
+                : infoChip('Acceptance Delay', `0%${accInfo.running ? ' <span class="font-semibold text-xs">(running)</span>' : ''}`, 'green')));
+          const row = (k, v) => `<div class="acc-row"><span>${k}</span><strong>${v || '—'}</strong></div>`;
+          accChips = `
+            <div class="has-dd flex items-stretch gap-2" onclick="this.classList.toggle('open')">
+              ${infoChip('Acceptance', accInfo.label, accInfo.tone)}
+              ${delayChip}
+              <div class="kpi-dd" onclick="event.stopPropagation()">
+                <div class="kpi-dd-panel">
+                  <div class="kpi-dd-head"><span>Acceptance Details</span></div>
+                  ${row('Status', accInfo.set ? accInfo.label : 'Not set')}
+                  ${row('On-Air Date', accInfo.onAirDate)}
+                  ${row('PAT Date', accInfo.patDate)}
+                  ${row('PAC Date', accInfo.pacDate)}
+                  ${row('Invoice Number', accInfo.invoiceNumber ? kpiEsc(accInfo.invoiceNumber) : '')}
+                </div>
+              </div>
+            </div>`;
+        }
+        // Notes tab (all sites): count + latest notes on hover, click opens the notes window
+        const noteList = siteNotes(site);
+        const latest = noteList.slice(-3).reverse();
+        const notesTab = `
+          <div class="has-dd notes-tab flex items-stretch" onclick="openNotesModal('${site.id}')" title="Open notes">
+            <div class="notes-chip flex flex-col justify-center pl-2.5 pr-4 py-1 border-l-4 ${noteList.length ? 'border-purple-500 bg-purple-50/70' : 'border-slate-300 bg-slate-50'}">
+              <span class="text-[10px] uppercase tracking-wide font-semibold text-slate-500 leading-tight">Notes</span>
+              <span class="text-sm font-extrabold ${noteList.length ? 'text-purple-700' : 'text-slate-400'} leading-tight">${noteList.length ? noteList.length + (noteList.length === 1 ? ' note' : ' notes') : 'Add note'}</span>
+            </div>
+            ${noteList.length ? `
+            <div class="kpi-dd" style="max-width:300px">
+              <div class="kpi-dd-panel">
+                <div class="kpi-dd-head"><span>Latest Notes</span><span class="kpi-dd-count">${noteList.length}</span></div>
+                ${latest.map(n => `<div class="acc-row" style="display:block"><span style="font-size:10px">${kpiEsc(n.at)}</span><div style="color:#0f172a;margin-top:2px;white-space:pre-wrap">${kpiEsc(n.text.length > 140 ? n.text.slice(0, 140) + '…' : n.text)}</div></div>`).join('')}
+                <div class="acc-row" style="justify-content:center;color:#5b2c91;font-weight:600">Click to open all notes</div>
+              </div>
+            </div>` : ''}
+          </div>`;
+        const penaltyBadge = stage1Badge + stage2Badge + totalBadge + accChips + notesTab;
+
+        let actionButtons = '';
+        if (m.status === 'PRE_START') {
+          actionButtons = `
+            <button onclick="triggerAction('${site.id}', 'START')" class="px-3 py-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition">Start</button>
+            <button onclick="triggerAction('${site.id}', 'STOP_JUSTIFIED')" class="px-3 py-1.5 text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-white rounded-lg transition">Stop w/ Justification</button>
+            <button onclick="triggerAction('${site.id}', 'STOP_UNJUSTIFIED')" class="px-3 py-1.5 text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-lg transition">Stop w/o Justification</button>
+          `;
+        } else if (m.status === 'IN_PROGRESS') {
+          actionButtons = `
+            <button onclick="triggerAction('${site.id}', 'STOP_JUSTIFIED')" class="px-3 py-1.5 text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-white rounded-lg transition">Stop w/ Justification</button>
+            <button onclick="triggerAction('${site.id}', 'STOP_UNJUSTIFIED')" class="px-3 py-1.5 text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-lg transition">Stop w/o Justification</button>
+            <button onclick="triggerAction('${site.id}', 'FINISH')" class="px-3 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition">Finish</button>
+          `;
+        } else if (m.status === 'STOPPED') {
+          actionButtons = `
+            <button onclick="triggerAction('${site.id}', 'RESUME')" class="px-3 py-1.5 text-xs font-semibold bg-sky-600 hover:bg-sky-700 text-white rounded-lg transition">Resume</button>
+            ${!site.startDate ? `<button onclick="triggerAction('${site.id}', 'START')" class="px-3 py-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition">Start</button>` : ''}
+            ${site.startDate ? `<button onclick="triggerAction('${site.id}', 'FINISH')" class="px-3 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition">Finish</button>` : ''}
+          `;
+        } else if (m.status === 'FINISHED') {
+          actionButtons = `
+            <button onclick="openAcceptanceModal('${site.id}')" class="px-3 py-1.5 text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white rounded-lg transition flex items-center gap-1">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              Acceptance
+            </button>
+            <button onclick="openEditDetails('${site.id}')" class="px-3 py-1.5 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition">Edit Dates / Add Stops</button>
+          `;
+        }
+
+        return `
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition">
+            <div class="px-5 py-3.5 bg-slate-50/80 border-b border-slate-200/80 rounded-t-xl flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <span class="text-base font-bold text-slate-900">${site.siteId}</span>${mapsLink(site)}
+                <span class="px-2 py-0.5 text-xs font-semibold rounded bg-blue-100 text-blue-800">${SLA_CONFIG[site.type].label} (SLA: ${m.slaTarget}d)</span>
+                ${statusBadge}
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${actionButtons}
+                <button onclick="openHistoryModal('${site.id}')" class="px-2.5 py-1.5 text-xs font-semibold bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-lg transition flex items-center gap-1" title="View Site Timeline & Stop History">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                  History (${site.stops.length})
+                </button>
+                <button onclick="openSheetData('${site.id}')" class="px-2.5 py-1.5 text-xs font-semibold bg-emerald-100 hover:bg-emerald-200 text-emerald-800 rounded-lg transition">Sheet Data</button>
+                <button onclick="openEditDetails('${site.id}')" class="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Edit Dates & Stops">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                </button>
+                <button onclick="deleteSite('${site.id}')" class="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Delete Site">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                </button>
+              </div>
+
+              <div class="w-full flex flex-wrap items-stretch gap-2 pt-2.5 border-t border-dashed border-slate-300">
+                ${penaltyBadge}
+              </div>
+            </div>
+
+            <div class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+              <div class="lg:col-span-4 grid grid-cols-3 gap-2 text-xs">
+                <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200/70">
+                  <div class="text-slate-500 font-medium">CGA Date</div>
+                  <div class="font-bold text-slate-900 mt-1">${site.cgaDate}</div>
+                </div>
+                <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200/70">
+                  <div class="text-slate-500 font-medium">Start Date</div>
+                  <div class="font-bold text-slate-900 mt-1">${site.startDate || '—'}</div>
+                </div>
+                <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200/70">
+                  <div class="text-slate-500 font-medium">Finish Date</div>
+                  <div class="font-bold text-indigo-700 mt-1">${site.finishDate || '—'}</div>
+                </div>
+              </div>
+
+              <div class="lg:col-span-4 bg-slate-50/70 p-3 rounded-lg border border-slate-200/70 text-xs space-y-1">
+                <div class="flex justify-between items-center">
+                  <span class="font-semibold text-slate-700">Stage 1: CGA &rarr; Start <span class="text-slate-400 font-normal">(5d)</span></span>
+                  <span class="flex gap-1.5 font-bold"><span class="text-slate-700">Net: ${m.stage1Net}d</span> <span class="${m.stage1Delay > 0 ? 'text-rose-600' : 'text-emerald-600'}">Current Delay: ${m.stage1Delay}d (${m.stage1DeductionPct}%)</span></span>
+                </div>
+                <div class="flex flex-wrap gap-x-3 text-slate-600">
+                  <span>Gross: <strong>${m.stage1Gross}d</strong></span>
+                  <span>Justified Stop: <strong>-${m.stage1Justified}d</strong></span>
+                  <span>Net: <strong>${m.stage1Net}d</strong></span>
+                </div>
+              </div>
+
+              <div class="lg:col-span-4 bg-slate-50/70 p-3 rounded-lg border border-slate-200/70 text-xs space-y-1">
+                <div class="flex justify-between items-center">
+                  <span class="font-semibold text-slate-700">Stage 2: Start &rarr; Finish <span class="text-slate-400 font-normal">(${m.baseSla}d)</span></span>
+                  <span class="flex gap-1.5 font-bold"><span class="text-slate-700">Net: ${m.stage2Net}d</span> <span class="${m.stage2Delay > 0 ? 'text-rose-600' : 'text-emerald-600'}">Current Delay: ${m.stage2Delay}d (${m.stage2DeductionPct}%)</span></span>
+                </div>
+                ${site.startDate ? `
+                  <div class="flex flex-wrap gap-x-3 text-slate-600">
+                    <span>Gross: <strong>${m.stage2Gross}d</strong></span>
+                    <span>Justified Stop: <strong>-${m.stage2Justified}d</strong></span>
+                    <span>Net: <strong>${m.stage2Net}d</strong></span>
+                  </div>
+                ` : `<div class="text-slate-400 italic">Waiting for Start action...</div>`}
+              </div>
+
+              <div class="lg:col-span-8 p-2.5 rounded-lg border text-xs font-semibold ${m.totalDelay > 0 ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-emerald-50 border-emerald-200 text-emerald-700'}">
+                Total (S1 + S2): ${m.totalNet}d / SLA ${m.slaTarget}d &rarr;
+                ${m.totalDelay > 0 ? 'Delay: ' + m.totalDelay + 'd' : 'No Delay (' + m.remaining + 'd left)'}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    loadSites();
+    renderSites();
+    initOnlineSync();
+  </script>
+  <script>
+    (function () {
+      var LOGO_SRC = 'data:image/svg+xml;base64,PHN2ZyBpZD0iTGF5ZXJfMiIgZGF0YS1uYW1lPSJMYXllciAyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxODkzLjM4IDE4OTMuNzgiPgogIDxkZWZzPgogICAgPHN0eWxlPgogICAgICAuY2xzLTEgewogICAgICAgIGZpbGw6ICM1YjJjOTE7CiAgICAgIH0KCiAgICAgIC5jbHMtMiB7CiAgICAgICAgZmlsbDogI2ZkZmRmZDsKICAgICAgfQogICAgPC9zdHlsZT4KICA8L2RlZnM+CiAgPGcgaWQ9IkxheWVyXzEtMiIgZGF0YS1uYW1lPSJMYXllciAxIj4KICAgIDxnPgogICAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik05NDYuNzYsMTg5My43OEM0MjYuNjQsMTg5My45Nyw1LjYsMTQ3NC42MSwuMDYsOTU3LjkzLTUuNTksNDMxLjM0LDQxNC44OSwxMS4wOSw5MjUuMjMsLjIyYzUzMS40NC0xMS4zMiw5NTYuMzIsNDEwLjY5LDk2Ny44Nyw5MjAuNDksNi4wMSwyNjUuMzItODMuOCw0OTUuMDEtMjY3LjY3LDY4Ni4yNi0xODEuNjIsMTg4LjkxLTQyOC4yMiwyODcuMzUtNjc4LjY2LDI4Ni44MVptMzY0LjQxLTkwMy43MmM4MC45OSwwLDE2MS45OCwwLDI0Mi45NywwLDE1LjI5LDAsMjQuMDQtOC40NSwyNC4wNy0yMy42MiwuMDYtMjgsLjUxLTU2LS4wOS04My45OS0xLjI0LTU4LjE1LTI3LjI0LTEwMi4yMi03Ny4zMS0xMzEuNzEtMjIuODktMTMuNDgtNDguMTQtMTkuMTUtNzQuNi0xOS4xNy05OC45OS0uMDctMTk3Ljk3LS4wNC0yOTYuOTYtLjAyLTEyLjE4LDAtMjQuMjQsMS4xOS0zNi4xOSwzLjczLTYzLjA0LDEzLjM4LTExMi4yLDY5LjY0LTExNy4wMSwxMzMuOTctMS4yOCwxNy4xNC0uNTMsMzQuMzEtLjU3LDUxLjQ3LS4wOCwzMi44NS0xLjA4LDY1Ljc1LC4zOSw5OC41NCwzLjU5LDgwLjA1LDY5LjgxLDE0Mi45NywxNDkuOTMsMTQyLjk4LDk4LjgyLC4wMSwxOTcuNjQtLjAyLDI5Ni40NiwuMDMsOS4zNCwwLDE4LjY1LS4yNiwyNy44Ny0xLjg1LDU1LjYyLTkuNjMsOTQuMzEtNDAuODEsMTE2Ljg1LTkyLjI2LDUuMzYtMTIuMjQtNC4yOS0yMy40My0xOC45MS0yMC4zNy0xNy40MywzLjY1LTM1LjM2LDMuNTMtNTIuODMsLjA3LTguMTQtMS42MS0xMy45OC0uMy0xOC41NSw1LjAxLTEzLjgsMTYuMDMtMzEuNDcsMjMuMzYtNTIuNDgsMjMuMjktMzEuNS0uMDktNjIuOTktLjAyLTk0LjQ5LS4wMi02Ny4zMiwwLTEzNC42NSwuMDUtMjAxLjk3LS4wMi0yOS45MS0uMDMtNTQuODUtMTguNDItNjMuMzctNDYuNDctMy4zNS0xMS4wNC0yLjMzLTIyLjQzLTIuNzQtMzMuNzItLjE3LTQuODIsMS4yOS01Ljk5LDYuMDgtNS45OCw4MS4xNSwuMTYsMTYyLjMxLC4xMSwyNDMuNDYsLjExWm0tMzkyLjk0LTkxLjg3YzAtNDcuNDksMC05NC45OCwwLTE0Mi40NywwLTE1LjUtOC40OC0yNC4wOS0yNC4wNC0yNC4xNi0xMi44My0uMDYtMjUuNjYtLjA2LTM4LjQ5LDAtMTQuODMsLjA2LTIzLjU4LDguODQtMjMuNTgsMjMuNi0uMDIsOTEuODEtLjAyLDE4My42My0uMDMsMjc1LjQ0LDAsMjcuNjMtMTkuNjMsNDYuNTItNDcuNzYsNDUuNS0yNS42MS0uOTMtNTEuMjMtMS4wOC03Ni44NCwwLTI3LjU0LDEuMTYtNDcuMzQtMTcuODctNDcuMzQtNDQuOTYsMC05MS45OCwwLTE4My45NiwwLTI3NS45NCwwLTE0LjM1LTguNzYtMjMuNDMtMjMuMTctMjMuNjItMTMuNDktLjE3LTI3LS4xNy00MC40OSwuMDUtNC44OSwuMDgtOS43MywuNzYtMTMuODksNC4xMy02LjM2LDUuMTUtOC43MywxMS42My04LjcyLDE5LjY5LC4xMSw5MS42NSwuMDgsMTgzLjI5LC4wNywyNzQuOTQsMCwyNy43Ny0xOS41Miw0Ni41OC00Ny43Nyw0NS43My0yNS41Ni0uNzctNTEuMTMtMS4xMS03Ni42Ny0uMDMtMjcuNjgsMS4xNy00Ny41Ni0xNy44My00Ny41NS00NC44OCwwLTkxLjk4LDAtMTgzLjk2LC4wMS0yNzUuOTQsMC0xNC40NS04Ljc3LTIzLjUzLTIzLjE0LTIzLjY4LTEzLjMzLS4xNC0yNi42Ni0uMTQtMzkuOTksLjAyLTE0Ljc1LC4xOC0yMy4zLDkuMTEtMjMuMywyMy45NywwLDkxLjQ4LDAsMTgyLjk2LC4wMiwyNzQuNDQsMCw0LjgyLC4yMSw5LjY2LC42MSwxNC40Nyw1LjQ5LDY1LjkxLDYxLjgsMTE3LjczLDEyNy45MSwxMTcuNzYsMjguOTksLjAxLDU3Ljk5LC4xNiw4Ni45OC0uMDUsMzAuNTUtLjIyLDU3LjgyLTEwLjAyLDgxLjU2LTI5LjI2LDMuMjUtMi42Myw1LjEyLTMuMTEsOC42Mi0uMjIsMjQuMzEsMjAuMTIsNTIuNDksMjkuNTQsODMuOTUsMjkuNTMsMjcuNjYsMCw1NS4zMi0uMDIsODIuOTgsLjAxLDkuMzYsLjAxLDE4LjYtLjk5LDI3Ljc0LTIuOTQsNjAuMTEtMTIuODMsMTAyLjM1LTY1LjEyLDEwMi4zMy0xMjYuNjYtLjAxLTQ0LjgyLDAtODkuNjUsMC0xMzQuNDdaIi8+CiAgICAgIDxwYXRoIGNsYXNzPSJjbHMtMiIgZD0iTTEzMTEuMTcsOTkwLjA2Yy04MS4xNSwwLTE2Mi4zMSwuMDUtMjQzLjQ2LS4xMS00Ljc5LDAtNi4yNSwxLjE2LTYuMDgsNS45OCwuNDEsMTEuMjktLjYyLDIyLjY4LDIuNzQsMzMuNzIsOC41MiwyOC4wNSwzMy40Niw0Ni40NCw2My4zNyw0Ni40Nyw2Ny4zMiwuMDcsMTM0LjY1LC4wMiwyMDEuOTcsLjAyLDMxLjUsMCw2Mi45OS0uMDcsOTQuNDksLjAyLDIxLjAyLC4wNiwzOC42OC03LjI2LDUyLjQ4LTIzLjI5LDQuNTctNS4zMSwxMC40MS02LjYyLDE4LjU1LTUuMDEsMTcuNDcsMy40NiwzNS40LDMuNTcsNTIuODMtLjA3LDE0LjYyLTMuMDYsMjQuMjcsOC4xMywxOC45MSwyMC4zNy0yMi41Myw1MS40NS02MS4yMyw4Mi42Mi0xMTYuODUsOTIuMjYtOS4yMiwxLjYtMTguNTIsMS44Ni0yNy44NywxLjg1LTk4LjgyLS4wNS0xOTcuNjQtLjAyLTI5Ni40Ni0uMDMtODAuMTMsMC0xNDYuMzQtNjIuOTMtMTQ5LjkzLTE0Mi45OC0xLjQ3LTMyLjc5LS40Ny02NS42OS0uMzktOTguNTQsLjA0LTE3LjE1LS43MS0zNC4zMiwuNTctNTEuNDcsNC44LTY0LjMzLDUzLjk2LTEyMC41OCwxMTcuMDEtMTMzLjk3LDExLjk1LTIuNTQsMjQuMDEtMy43MywzNi4xOS0zLjczLDk4Ljk5LS4wMywxOTcuOTctLjA2LDI5Ni45NiwuMDIsMjYuNDYsLjAyLDUxLjcxLDUuNjgsNzQuNiwxOS4xNyw1MC4wNiwyOS40OSw3Ni4wNiw3My41Nyw3Ny4zMSwxMzEuNzEsLjYsMjcuOTgsLjE1LDU1Ljk5LC4wOSw4My45OS0uMDMsMTUuMTctOC43OCwyMy42Mi0yNC4wNywyMy42Mi04MC45OS0uMDEtMTYxLjk4LDAtMjQyLjk3LDBabS0zNC4zNS04Ni4xNGM1MC4xNSwwLDEwMC4yOSwwLDE1MC40NCwwLDE5Ljk5LDAsMzkuOTgtLjExLDU5Ljk3LC4wOCw0LjIsLjA0LDUuMDgtMS4zNiw0LjYyLTUuOTctLjM3LTMuNzktLjQ0LTcuNjEtLjE2LTExLjQxLDIuNjktMzYuNzEtMjYuOTQtNjguNTYtNjMuMDktNjguNi0xMDEuMjktLjEzLTIwMi41OC0uMDctMzAzLjg4LC4wMi0yNS40NiwuMDItNDkuNDMsMTcuMjItNTguNjMsNDEtNS4wMywxMy00LjIzLDI2LjQyLTQuNTYsMzkuODUtLjExLDQuMzEsMS4zOCw1LjExLDUuMzcsNS4xLDY5Ljk3LS4xMiwxMzkuOTQtLjA5LDIwOS45Mi0uMDhaIi8+CiAgICAgIDxwYXRoIGNsYXNzPSJjbHMtMiIgZD0iTTkxOC4yMyw4OTguMTljMCw0NC44Mi0uMDEsODkuNjUsMCwxMzQuNDcsLjAyLDYxLjUzLTQyLjIyLDExMy44My0xMDIuMzMsMTI2LjY2LTkuMTQsMS45NS0xOC4zOCwyLjk1LTI3Ljc0LDIuOTQtMjcuNjYtLjAzLTU1LjMyLS4wMi04Mi45OC0uMDEtMzEuNDUsMC01OS42My05LjQyLTgzLjk1LTI5LjUzLTMuNDktMi44OS01LjM3LTIuNDEtOC42MiwuMjItMjMuNzQsMTkuMjQtNTEuMDEsMjkuMDQtODEuNTYsMjkuMjYtMjguOTksLjItNTcuOTksLjA2LTg2Ljk4LC4wNS02Ni4xMS0uMDMtMTIyLjQyLTUxLjg2LTEyNy45MS0xMTcuNzYtLjQtNC44MS0uNi05LjY0LS42MS0xNC40Ny0uMDMtOTEuNDgtLjAyLTE4Mi45Ni0uMDItMjc0LjQ0LDAtMTQuODcsOC41NS0yMy43OSwyMy4zLTIzLjk3LDEzLjMzLS4xNiwyNi42Ni0uMTUsMzkuOTktLjAyLDE0LjM3LC4xNSwyMy4xNCw5LjIzLDIzLjE0LDIzLjY4LDAsOTEuOTgsMCwxODMuOTYtLjAxLDI3NS45NCwwLDI3LjA1LDE5Ljg3LDQ2LjA0LDQ3LjU1LDQ0Ljg4LDI1LjU1LTEuMDgsNTEuMTItLjc0LDc2LjY3LC4wMywyOC4yNSwuODUsNDcuNzctMTcuOTUsNDcuNzctNDUuNzMsMC05MS42NSwuMDQtMTgzLjI5LS4wNy0yNzQuOTQsMC04LjA2LDIuMzYtMTQuNTQsOC43Mi0xOS42OSw0LjE2LTMuMzcsOS00LjA1LDEzLjg5LTQuMTMsMTMuNDktLjIyLDI2Ljk5LS4yMiw0MC40OS0uMDUsMTQuNDEsLjE4LDIzLjE3LDkuMjcsMjMuMTcsMjMuNjIsMCw5MS45OCwwLDE4My45NiwwLDI3NS45NCwwLDI3LjA5LDE5LjgxLDQ2LjEyLDQ3LjM0LDQ0Ljk2LDI1LjYxLTEuMDgsNTEuMjMtLjkyLDc2Ljg0LDAsMjguMTMsMS4wMiw0Ny43Ni0xNy44Nyw0Ny43Ni00NS41LDAtOTEuODEsLjAxLTE4My42MywuMDMtMjc1LjQ0LDAtMTQuNzYsOC43Ni0yMy41NCwyMy41OC0yMy42LDEyLjgzLS4wNSwyNS42Ni0uMDUsMzguNDksMCwxNS41NiwuMDcsMjQuMDQsOC42NiwyNC4wNCwyNC4xNi0uMDEsNDcuNDksMCw5NC45OCwwLDE0Mi40N1oiLz4KICAgICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNMTI3Ni44MSw5MDMuOTJjLTY5Ljk3LDAtMTM5Ljk0LS4wNC0yMDkuOTIsLjA4LTMuOTksMC01LjQ3LS44LTUuMzctNS4xLC4zNC0xMy40My0uNDctMjYuODUsNC41Ni0zOS44NSw5LjItMjMuNzgsMzMuMTctNDAuOTgsNTguNjMtNDEsMTAxLjI5LS4wOCwyMDIuNTgtLjE0LDMwMy44OC0uMDIsMzYuMTUsLjA1LDY1Ljc4LDMxLjg5LDYzLjA5LDY4LjYtLjI4LDMuOC0uMjEsNy42MSwuMTYsMTEuNDEsLjQ2LDQuNjEtLjQzLDYuMDEtNC42Miw1Ljk3LTE5Ljk5LS4xOS0zOS45OC0uMDgtNTkuOTctLjA4LTUwLjE1LDAtMTAwLjI5LDAtMTUwLjQ0LDBaIi8+CiAgICA8L2c+CiAgPC9nPgo8L3N2Zz4=';
+      document.querySelectorAll('img[data-logo]').forEach(function (img) { img.src = LOGO_SRC; });
+      document.documentElement.style.setProperty('--logo-url', 'url("' + LOGO_SRC + '")');
+      var link = document.createElement('link');
+      link.rel = 'icon'; link.type = 'image/svg+xml'; link.href = LOGO_SRC;
+      document.head.appendChild(link);
+    })();
+  </script>
+  <div id="sheetModal" class="fixed inset-0 z-50 hidden items-center justify-center modal-backdrop p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full p-6 flex flex-col gap-4" style="max-height:90vh">
+      <h3 id="sheetTitle" class="text-base font-bold text-slate-900"></h3>
+      <div id="sheetFields" class="grid grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto"></div>
+      <div class="flex justify-end gap-2 border-t border-slate-100 pt-3">
+        <button onclick="closeModal('sheetModal')" class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg">Cancel</button>
+        <button onclick="saveSheetData()" class="px-4 py-2 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg">Save</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    // [key, label, Excel header, input type]
+    const SHEET_FIELDS = [
+      ['city', 'City', 'City', 'text'],
+      ['typeLabel', 'Type (as in sheet)', 'Type', 'text'],
+      ['option', 'Option', 'Option', 'text'],
+      ['category', 'Site Category', 'Site Category', 'text'],
+      ['structure', 'Structure', 'Structure', 'text'],
+      ['address', 'Address / LE name', 'Address/ LE name', 'text'],
+      ['otherId', 'Other Operator ID', 'Other Operator ID', 'text'],
+      ['status', 'Status', 'Status', 'text'],
+      ['lat', 'Lat', 'Lat', 'text'],
+      ['lng', 'Long', 'Long', 'text']
+    ];
+    let sheetSiteId = null;
+
+    function openSheetData(id) {
+      const site = sites.find(s => s.id === id);
+      if (!site) return;
+      sheetSiteId = id;
+      document.getElementById('sheetTitle').textContent = `Sheet Data — ${site.siteId}`;
+      const box = document.getElementById('sheetFields');
+      box.innerHTML = '';
+      SHEET_FIELDS.forEach(([key, label, , kind]) => {
+        const wrap = document.createElement('label');
+        wrap.className = 'block text-xs font-semibold text-slate-700';
+        wrap.textContent = label;
+        const input = document.createElement('input');
+        input.type = kind;
+        input.id = 'sheet_' + key;
+        input.value = site[key] || '';
+        input.className = 'mt-1 w-full px-3 py-2 text-sm font-normal border border-slate-300 rounded-lg';
+        wrap.appendChild(input);
+        box.appendChild(wrap);
+      });
+      openModal('sheetModal');
+    }
+
+    function saveSheetData() {
+      const site = sites.find(s => s.id === sheetSiteId);
+      if (!site) return;
+      SHEET_FIELDS.forEach(([key]) => site[key] = document.getElementById('sheet_' + key).value.trim());
+      saveSites();
+      closeModal('sheetModal');
+      showToast(`Sheet data saved for ${site.siteId}.`);
+    }
+  </script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    }
+  </script>
+</body>
+</html>

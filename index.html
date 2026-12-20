@@ -4,6 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Telecom Site Rollout & SLA Delay Tracker</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#5b2c91" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -180,6 +184,22 @@
     @keyframes lpGrow { from { transform: scaleX(0); } }
     @keyframes lpDonut { from { opacity: 0; transform: rotate(-200deg) scale(.8); } }
     @media (prefers-reduced-motion: reduce) { .lp-anim * { animation: none !important; } }
+
+    .lp-filter { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+    .lp-filter span { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #d8b4fe; margin-right: 4px; }
+    .lp-filter button { padding: 6px 16px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #e9d5ff; background: rgba(255,255,255,.08); border: 1px solid rgba(216,180,254,.35); transition: all .15s; }
+    .lp-month { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; }
+    .lp-month span { margin-right: 0; }
+    .lp-month select { padding: 6px 30px 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #e9d5ff; background-color: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); cursor: pointer; appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23e9d5ff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
+    .lp-month select:hover { background-color: rgba(255,255,255,.16); }
+    .lp-month select option { color: #1f0d38; background: #fff; }
+    .lp-filter button:hover { background: rgba(255,255,255,.16); }
+    .lp-filter button.on { background: linear-gradient(135deg, #7c3aed, #d946ef); color: #fff; border-color: transparent; box-shadow: 0 6px 16px rgba(168,85,247,.5); }
+    .lp-nohover:hover { transform: none; }
+    .lp-actlist { height: 380px; overflow-y: auto; padding-right: 6px; display: flex; flex-direction: column; gap: 4px; }
+    .lp-act { text-align: left; width: 100%; padding: 8px 10px; border-radius: 10px; transition: background .12s; }
+    .lp-act:hover { background: #f4effa; }
+    .lp-act em { font-style: normal; font-weight: 600; font-size: 10px; color: #94a3b8; margin-left: 4px; }
     @media print {
       body > *:not(#landing) { display: none !important; }
       body { overflow: visible !important; }
@@ -625,6 +645,11 @@
       return Date.UTC(y, m - 1, d);
     }
 
+    function addDaysISO(iso, n) {
+      const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n);
+      return d.toISOString().slice(0, 10);
+    }
+
     function diffDays(startStr, endStr) {
       const s = parseDateUTC(startStr);
       const e = parseDateUTC(endStr);
@@ -893,6 +918,11 @@
     }
 
     let lpAnimated = false;
+    let lpType = 'ALL';
+    let lpMonth = 'ALL';   // 'ALL' or 'YYYY-MM' (month the site's CGA was received)
+    const LP_STATE_LABEL = { notStarted: 'Not started', inProgress: 'In progress', stopped: 'Stopped', finished: 'Finished', delivered: 'Accepted' };
+    function lpSetType(t) { lpType = t; renderLanding(); }
+    function lpSetMonth(m) { lpMonth = m; renderLanding(); }
     function lpCountUp(root, animate) {
       root.querySelectorAll('[data-count]').forEach(el => {
         const t = +el.dataset.count;
@@ -922,6 +952,27 @@
       tip.style.display = 'block';
       tip.style.left = Math.min(Math.max(cx / c.W * r.width, 80), r.width - 80) + 'px';
     }
+    function lpDelayMove(e, n) {
+      const c = window.__lpDelay && window.__lpDelay[n]; if (!c) return;
+      const svg = e.currentTarget, r = svg.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width * c.W;
+      let i = Math.round((x - c.padL) / c.step);
+      i = Math.max(0, Math.min(c.data.length - 1, i));
+      const d = c.data[i], cx = c.padL + i * c.step;
+      const g = svg.querySelector('.lp-cross');
+      g.setAttribute('x1', cx); g.setAttribute('x2', cx); g.style.opacity = 1;
+      const tip = document.getElementById('lpTipD' + n);
+      tip.innerHTML = `<div class="font-bold mb-1">W${d.w} <span class="opacity-60 font-medium">&middot; ${d.date}</span></div>` +
+        c.series.map(s => `<div class="flex items-center justify-between gap-4"><span class="flex items-center gap-1.5"><i style="background:${s.color}"></i>${s.name.split(' (')[0]}</span><b>${d[s.key]}</b></div>`).join('');
+      tip.style.display = 'block';
+      tip.style.left = Math.min(Math.max(cx / c.W * r.width, 80), r.width - 80) + 'px';
+    }
+
+    function lpDelayLeave(e, n) {
+      const g = e.currentTarget.querySelector('.lp-cross'); if (g) g.style.opacity = 0;
+      const tip = document.getElementById('lpTipD' + n); if (tip) tip.style.display = 'none';
+    }
+
     function lpChartLeave(e) {
       const g = e.currentTarget.querySelector('.lp-cross'); if (g) g.style.opacity = 0;
       const tip = document.getElementById('lpTip'); if (tip) tip.style.display = 'none';
@@ -931,8 +982,15 @@
       const body = document.getElementById('landingBody');
       if (!body) return;
       const anim = !lpAnimated; lpAnimated = true;
-      const rows = sites.map(site => ({ site, m: calculateSiteMetrics(site) }));
+      const allRows = sites.map(site => ({ site, m: calculateSiteMetrics(site) }));
+      const scopeRows = lpType === 'ALL' ? allRows : allRows.filter(r => r.site.type === lpType);
+      const monthKeys = Array.from(new Set(scopeRows.map(r => String(r.site.cgaDate || '').slice(0, 7)).filter(k => /^\d{4}-\d{2}$/.test(k)))).sort().reverse();
+      if (lpMonth !== 'ALL' && !monthKeys.includes(lpMonth)) lpMonth = 'ALL';
+      const rows = lpMonth === 'ALL' ? scopeRows : scopeRows.filter(r => String(r.site.cgaDate || '').slice(0, 7) === lpMonth);
+      const monthLabel = k => new Date(k + '-01T00:00:00Z').toLocaleString('en', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+      const monthSelect = `<label class="lp-month"><span>Month</span><select onchange="lpSetMonth(this.value)" aria-label="Filter by CGA month"><option value="ALL"${lpMonth === 'ALL' ? ' selected' : ''}>All months</option>${monthKeys.map(k => `<option value="${k}"${lpMonth === k ? ' selected' : ''}>${monthLabel(k)}</option>`).join('')}</select></label>`;
       const total = rows.length;
+      const chipsBar = `<div class="lp-filter"><span>Filter</span>${['ALL', 'SHARING', 'RT', 'GF'].map(t => `<button type="button" class="${lpType === t ? 'on' : ''}" onclick="lpSetType('${t}')">${t === 'ALL' ? 'All sites' : SLA_CONFIG[t].label}</button>`).join('')}${monthSelect}</div>`;
       const C = { cga: '#7c3aed', started: '#10b981', notStarted: '#94a3b8', stopped: '#f59e0b', finished: '#6366f1', delivered: '#14b8a6', red: '#ef4444' };
       const cnt = { notStarted: 0, inProgress: 0, stopped: 0, finished: 0, delivered: 0 };
       const byType = { SHARING: { notStarted: 0, inProgress: 0, stopped: 0, finished: 0, delivered: 0 }, RT: { notStarted: 0, inProgress: 0, stopped: 0, finished: 0, delivered: 0 }, GF: { notStarted: 0, inProgress: 0, stopped: 0, finished: 0, delivered: 0 } };
@@ -951,7 +1009,7 @@
         `As of ${todayISO()} | ${total} site${total === 1 ? '' : 's'}${accCurrentUser() ? ' | ' + accCurrentUser() : ''}`;
 
       if (!total) {
-        body.innerHTML = '<div class="lp-card p-10 text-center text-slate-500">No sites yet &mdash; press Escape and add your first site.</div>';
+        body.innerHTML = chipsBar + '<div class="lp-card p-10 text-center text-slate-500">' + (allRows.length ? 'No sites for this filter.' : 'No sites yet &mdash; press Escape and add your first site.') + '</div>';
         return;
       }
 
@@ -999,7 +1057,22 @@
         </div>`).join('');
 
       /* ---------- KPI cards (with site dropdowns) ---------- */
-      const stat = (label, n, sub, color, p, sitesList) => `
+      const wkSeries = dates => {
+        const out = [], today = todayISO();
+        for (let k = 11; k >= 0; k--) {
+          const end = addDaysISO(today, -7 * k);
+          out.push(dates.filter(d => d && d <= end).length);
+        }
+        return out;
+      };
+      const spark = ser => {
+        if (!ser) return '';
+        const mx = Math.max(1, ...ser), W = 100, H = 22;
+        const pts = ser.map((v, i) => `${(i / (ser.length - 1) * W).toFixed(1)},${(H - 2 - v / mx * (H - 4)).toFixed(1)}`).join(' ');
+        const d = ser[ser.length - 1] - ser[ser.length - 2];
+        return `<div class="flex items-center gap-2 mt-2"><svg viewBox="0 0 ${W} ${H}" class="flex-1" style="height:22px" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg><span class="text-[10px] font-bold whitespace-nowrap">${d >= 0 ? '+' : ''}${d} this week</span></div>`;
+      };
+      const stat = (label, n, sub, color, p, sitesList, ser) => `
         <div class="lp-card lp-stat" style="--c:${color}" onmouseenter="lpHover(this, true)" onmouseleave="lpHover(this, false)">
           <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${label}</div>
           <div class="flex items-end justify-between mt-1">
@@ -1008,6 +1081,7 @@
           </div>
           <div class="lp-bar slim mt-3"><div class="lp-grow" style="width:${p}%;background:${color}"></div></div>
           <div class="text-[11px] text-slate-500 mt-1.5">${sub}</div>
+          <div style="color:${color}">${spark(ser)}</div>
           ${sitesList && sitesList.length ? `<details class="lp-dd mt-2"><summary>Show sites (${sitesList.length})</summary><div class="lp-dd-list">${sitesList.map(x => `<button type="button" onclick="landingGo('${x.id}')">${accEsc(x.siteId)}</button>`).join('')}</div></details>` : ''}
         </div>`;
 
@@ -1042,10 +1116,10 @@
       const nWeeks = Math.max(2, Math.floor((endTs - minTs) / WK) + 1);
       const from = Math.max(0, nWeeks - 40);
       const seriesDef = [
-        { key: 'cga', name: 'CGA Received', color: C.cga },
-        { key: 'started', name: 'Started', color: C.started },
-        { key: 'finished', name: 'Finished', color: C.finished },
-        { key: 'delivered', name: 'Accepted', color: C.delivered }
+        { key: 'cga', name: 'CGA Received', color: '#7c3aed' },
+        { key: 'started', name: 'Started', color: '#0ea5e9' },
+        { key: 'finished', name: 'Finished', color: '#f97316' },
+        { key: 'delivered', name: 'Accepted', color: '#16a34a' }
       ];
       const data = [];
       for (let i = from; i < nWeeks; i++) {
@@ -1064,14 +1138,17 @@
         return `<line x1="${padL}" x2="${W - padR}" y1="${y}" y2="${y}" stroke="#e7e0f3" stroke-dasharray="${k ? '3 5' : '0'}"/><text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#94a3b8">${Math.round(v)}</text>`;
       }).join('');
       const every = Math.ceil(data.length / 12);
-      const xl = data.map((d, i) => (i % every === 0 || i === data.length - 1) ? `<text x="${X(i)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="#94a3b8">W${d.w}</text>` : '').join('');
+      const xl = data.map((d, i) => ((i % every === 0 && data.length - 1 - i >= every / 2) || i === data.length - 1) ? `<text x="${X(i)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="#94a3b8">W${d.w}</text>` : '').join('');
+      const lblY = {};
+      let prevY = -99;
+      seriesDef.map(s => ({ k: s.key, y: Y(data[data.length - 1][s.key]) })).sort((a, b) => a.y - b.y).forEach(o => { prevY = Math.max(o.y, prevY + 22); lblY[o.k] = prevY; });
       const lines = seriesDef.map((s, si) => {
         const pts = data.map((d, i) => `${X(i).toFixed(1)},${Y(d[s.key]).toFixed(1)}`);
         const last = data[data.length - 1][s.key], lx = X(data.length - 1), ly = Y(last);
         const area = si === 0 ? `<path d="M${pts.join(' L')} L${lx},${Y(0)} L${X(0)},${Y(0)} Z" fill="url(#lpArea)" opacity=".9"/>` : '';
         return `${area}<path class="lp-line" d="M${pts.join(' L')}" fill="none" stroke="${s.color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="0" style="animation-delay:${si * .18}s"/>
           <circle cx="${lx}" cy="${ly}" r="5" fill="#fff" stroke="${s.color}" stroke-width="3"/>
-          <g transform="translate(${lx + 9},${ly})"><rect x="0" y="-10" rx="5" width="${String(last).length * 8 + 12}" height="20" fill="${s.color}"/><text x="${(String(last).length * 8 + 12) / 2}" y="4" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${last}</text></g>`;
+          <g transform="translate(${lx + 9},${lblY[s.key]})"><rect x="0" y="-10" rx="5" width="${String(last).length * 8 + 12}" height="20" fill="${s.color}"/><text x="${(String(last).length * 8 + 12) / 2}" y="4" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${last}</text></g>`;
       }).join('');
       window.__lpChart = { W, padL, step, data, series: seriesDef };
       const chartLegend = seriesDef.map(s => `<span class="lp-chip"><i style="background:${s.color}"></i>${s.name}</span>`).join('');
@@ -1084,6 +1161,69 @@
             <line class="lp-cross" x1="0" x2="0" y1="${padT}" y2="${H - padB}" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="4 4" style="opacity:0"/>
           </svg>
         </div>`;
+
+
+      /* ---------- Delay by stage: total sites vs delayed sites (2 charts + cards) ---------- */
+      const todayTs = parseDateUTC(todayISO());
+      const ev2 = { s1: [], s2: [] };
+      const d1 = [], d2 = [];
+      rows.forEach(r => {
+        if (r.m.stage1Delay > 0) {
+          d1.push(r.m.stage1Delay);
+          const t = parseDateUTC(r.site.startDate); ev2.s1.push(t !== null ? t : todayTs);
+        }
+        if (r.m.stage2Delay > 0) {
+          d2.push(r.m.stage2Delay);
+          const t = parseDateUTC(r.site.finishDate); ev2.s2.push(t !== null ? t : todayTs);
+        }
+      });
+      window.__lpDelay = {};
+      const mkDelayChart = (n, evKey, name, color, dash) => {
+        const ser = [
+          { key: 'total', name: 'Total sites', color: '#7c3aed', dash: '' },
+          { key: 'delayed', name, color, dash }
+        ];
+        const dat = [];
+        for (let i = from; i < nWeeks; i++) {
+          const limit = minTs + (i + 1) * WK;
+          dat.push({ w: i + 1, date: new Date(minTs + i * WK).toISOString().slice(0, 10), total: ev.cga.filter(t => t < limit).length, delayed: ev2[evKey].filter(t => t < limit).length });
+        }
+        const lbl = {};
+        let prev = -99;
+        ser.map(x => ({ k: x.key, y: Y(dat[dat.length - 1][x.key]) })).sort((p, q) => p.y - q.y).forEach(o => { prev = Math.max(o.y, prev + 22); lbl[o.k] = prev; });
+        const lns = ser.map(x => {
+          const pts = dat.map((d, i) => `${X(i).toFixed(1)},${Y(d[x.key]).toFixed(1)}`);
+          const last = dat[dat.length - 1][x.key], lx = X(dat.length - 1), ly = Y(last);
+          return `<path d="M${pts.join(' L')}" fill="none" stroke="${x.color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" ${x.dash ? `stroke-dasharray="${x.dash}"` : ''}/>
+            <circle cx="${lx}" cy="${ly}" r="5" fill="#fff" stroke="${x.color}" stroke-width="3"/>
+            <g transform="translate(${lx + 9},${lbl[x.key]})"><rect x="0" y="-10" rx="5" width="${String(last).length * 8 + 12}" height="20" fill="${x.color}"/><text x="${(String(last).length * 8 + 12) / 2}" y="4" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${last}</text></g>`;
+        }).join('');
+        window.__lpDelay[n] = { W, padL, step, data: dat, series: ser };
+        return {
+          legend: ser.map(x => `<span class="lp-chip"><i style="background:${x.color}"></i>${x.name}</span>`).join(''),
+          chart: `<div class="relative">
+            <div id="lpTipD${n}" class="lp-tip" style="display:none"></div>
+            <svg viewBox="0 0 ${W} ${H}" class="w-full" onmousemove="lpDelayMove(event, ${n})" onmouseleave="lpDelayLeave(event, ${n})">
+              ${grid}${xl}${lns}
+              <line class="lp-cross" x1="0" x2="0" y1="${padT}" y2="${H - padB}" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="4 4" style="opacity:0"/>
+            </svg></div>`
+        };
+      };
+      const dc1 = mkDelayChart(1, 's1', 'Stage 1 delayed (CGA to Start)', '#f59e0b', '');
+      const dc2 = mkDelayChart(2, 's2', 'Stage 2 delayed (Start to Finish)', '#dc2626', '9 6');
+      const avgOf = a => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : 0;
+      const maxOf = a => a.length ? Math.max(...a) : 0;
+      const stageCard = (label, color, n, list) => `
+        <div class="lp-card p-4" style="border-top:4px solid ${color}">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${label}</div>
+          <div class="flex items-baseline gap-2 mt-1"><span class="text-3xl font-extrabold" style="color:${color}"><span data-count="${n}">0</span></span><span class="text-xs text-slate-500">of ${total} sites delayed</span></div>
+          <div class="grid grid-cols-2 gap-2 mt-3 text-center">
+            <div class="lp-pill"><b>${avgOf(list)}d</b><span>Average delay</span></div>
+            <div class="lp-pill"><b>${maxOf(list)}d</b><span>Longest delay</span></div>
+          </div>
+        </div>`;
+      const stage1Card = stageCard('Stage 1 - CGA to Start', '#f59e0b', d1.length, d1);
+      const stage2Card = stageCard('Stage 2 - Start to Finish', '#dc2626', d2.length, d2);
 
       /* ---------- Pipeline + by type ---------- */
       const funnel = [
@@ -1131,10 +1271,119 @@
       const avgAccDelay = accDelays.length ? Math.round(accDelays.reduce((a, b) => a + b, 0) / accDelays.length) : 0;
       const waiting = Math.max(0, finishedAll - cnt.delivered);
 
+      /* ---------- Needs attention, aging, deduction exposure ---------- */
+      const today = todayISO();
+      const attn = [];
+      rows.forEach(r => {
+        const st = landingState(r.site, r.m);
+        if (st === 'inProgress' || st === 'stopped' || st === 'notStarted') {
+          const p = r.m.totalNet / r.m.slaTarget, left = r.m.slaTarget - r.m.totalNet;
+          if (p >= .85) attn.push({ site: r.site, sev: 1000 + p, red: left < 0, text: left < 0 ? `SLA breached +${-left}d` : `${left}d left to SLA`, tag: LP_STATE_LABEL[st] });
+        } else if (st === 'finished') {
+          const i = acceptanceInfo(r.site);
+          if (i.set && i.running && i.pct > 0) attn.push({ site: r.site, sev: 500 + i.pct, red: i.pct >= 6, text: `Deduction ${i.pct}% and rising`, tag: 'Awaiting acceptance' });
+          else if (!i.set) attn.push({ site: r.site, sev: 10, red: false, text: 'Finished - acceptance not started', tag: 'Finished' });
+        }
+      });
+      attn.sort((a, b) => b.sev - a.sev);
+      const attnHtml = attn.length ? attn.slice(0, 6).map(x => `
+        <button type="button" class="lp-act" onclick="landingGo('${x.site.id}')">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="font-bold text-slate-800">${accEsc(x.site.siteId)} <em>${x.tag}</em></span>
+            <span class="font-semibold" style="color:${x.red ? C.red : C.stopped}">${x.text}</span>
+          </div>
+        </button>`).join('') + (attn.length > 6 ? `<div class="text-[11px] text-slate-400 text-center pt-1">+ ${attn.length - 6} more</div>` : '')
+        : '<div class="text-xs text-slate-400 text-center py-10">Nothing needs attention right now.</div>';
+
+      const ageB = ['0-7d', '8-14d', '15-30d', '30d+'];
+      const ageShade = ['#d9c9ee', '#b497dc', '#8a5cc0', '#4b1f7e'];
+      const bucket = d => d <= 7 ? 0 : d <= 14 ? 1 : d <= 30 ? 2 : 3;
+      const ageStages = [
+        ['Waiting to start', rows.filter(r => landingState(r.site, r.m) === 'notStarted').map(r => diffDays(r.site.cgaDate, today))],
+        ['In progress', rows.filter(r => ['inProgress', 'stopped'].includes(landingState(r.site, r.m))).map(r => diffDays(r.site.startDate, today))],
+        ['Waiting acceptance', rows.filter(r => landingState(r.site, r.m) === 'finished').map(r => diffDays(r.site.finishDate, today))]
+      ].map(([label, ages]) => {
+        const b = [0, 0, 0, 0]; ages.forEach(a => b[bucket(Math.max(0, a || 0))]++);
+        const segs = b.map((v, i) => v ? `<div title="${ageB[i]}: ${v}" style="flex:${v};background:${ageShade[i]};color:${i < 2 ? '#3d1d63' : '#fff'}" class="text-[10px] font-bold text-center py-1">${v}</div>` : '').join('');
+        return `<div class="mb-3"><div class="flex justify-between text-[11px] mb-1"><span class="font-semibold text-slate-700">${label}</span><b class="text-slate-500">${ages.length}</b></div>
+          <div class="flex rounded-md overflow-hidden" style="min-height:24px;background:#f1edf7">${segs || '<div class="text-[10px] text-slate-400 px-2 py-1">none</div>'}</div></div>`;
+      }).join('');
+      const ageLegend = ageB.map((l, i) => `<span class="flex items-center gap-1"><i style="width:9px;height:9px;border-radius:2px;background:${ageShade[i]};display:inline-block"></i>${l}</span>`).join('');
+
+      const dedRun = infos.filter(i => i.set && i.running && i.pct > 0);
+      const dedAcc = infos.filter(i => i.set && i.accepted && i.pct > 0);
+      const dedAvg = dedRun.length ? Math.round(dedRun.reduce((a, i) => a + i.pct, 0) / dedRun.length * 10) / 10 : 0;
+      const dedMax = Math.max(0, ...dedRun.map(i => i.pct));
+      const dedNext = infos.filter(i => i.set && i.running && i.onAirDate && delayToPct((i.delay || 0) + 7) > i.pct).length;
+      const dedCol = dedRun.length ? C.red : C.delivered;
+
+
+      /* ---------- Cycle time per stage ---------- */
+      const accDateOf = site => { const v = accAcceptedVisit(site.acceptance); return v ? v.date : null; };
+      const cut30 = addDaysISO(todayISO(), -30);
+      const stageDefs = [
+        ['CGA to Start', rows.map(r => [r.site.startDate, r.site.cgaDate, r.site.startDate])],
+        ['Start to Finish', rows.map(r => [r.site.finishDate, r.site.startDate, r.site.finishDate])],
+        ['Finish to Accepted', rows.map(r => [accDateOf(r.site), r.site.finishDate, accDateOf(r.site)])]
+      ];
+      const avg = a => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : null;
+      const cycleRows = stageDefs.map(([label, list]) => {
+        const done = list.filter(([end, from]) => end && from).map(([end, from]) => ({ end, d: Math.max(0, diffDays(from, end)) }));
+        const all = avg(done.map(x => x.d)), recent = avg(done.filter(x => x.end >= cut30).map(x => x.d));
+        return { label, all, recent, n: done.length };
+      });
+      const cycleMax = Math.max(1, ...cycleRows.map(c => Math.max(c.all || 0, c.recent || 0)));
+      const cycleHtml = cycleRows.map(c => {
+        if (c.all === null) return `<div class="mb-3"><div class="text-[11px] font-semibold text-slate-700">${c.label}</div><div class="text-[11px] text-slate-400">No finished sites yet</div></div>`;
+        const diff = c.recent === null ? null : c.recent - c.all;
+        const worse = diff !== null && diff > 0;
+        return `<div class="mb-3">
+          <div class="flex items-baseline justify-between text-[11px] mb-1"><span class="font-semibold text-slate-700">${c.label}</span>
+            <span><b class="text-slate-800 text-sm">${c.recent === null ? c.all : c.recent}d</b> <span class="text-slate-400">${c.recent === null ? 'avg' : 'last 30d'}</span>${diff === null || diff === 0 ? '' : ` <b style="color:${worse ? C.stopped : '#475569'}">${worse ? '&#9650;' : '&#9660;'}${Math.abs(diff)}d</b>`}</span></div>
+          <div class="relative" style="height:10px;background:#f1edf7;border-radius:6px">
+            <div style="width:${Math.round((c.recent === null ? c.all : c.recent) / cycleMax * 100)}%;height:100%;background:#7c3aed;border-radius:6px"></div>
+            <div title="All-time average ${c.all}d" style="position:absolute;top:-3px;bottom:-3px;width:2px;background:#1f0d38;left:${Math.round(c.all / cycleMax * 100)}%"></div>
+          </div>
+          <div class="text-[10px] text-slate-400 mt-0.5">all-time avg ${c.all}d &bull; ${c.n} site${c.n === 1 ? '' : 's'}</div></div>`;
+      }).join('');
+
+      /* ---------- Cash pipeline: accepted -> PAC -> invoice ---------- */
+      const accSites = rows.filter(r => accDateOf(r.site));
+      const needPac = accSites.filter(r => !r.site.acceptance.pacDate);
+      const pacDone = accSites.filter(r => r.site.acceptance.pacDate);
+      const needInv = pacDone.filter(r => !(r.site.acceptance.invoiceNumber || r.site.acceptance.invoiceDate));
+      const invDone = pacDone.filter(r => r.site.acceptance.invoiceNumber || r.site.acceptance.invoiceDate);
+      const oldest = (list, from) => list.map(r => ({ r, d: diffDays(from(r.site), todayISO()) })).sort((a, b) => b.d - a.d)[0];
+      const cashRow = (label, n, of, list, from) => {
+        const o = list.length ? oldest(list, from) : null;
+        const w = of ? Math.round(n / of * 100) : 0;
+        return `<div class="mb-3">
+          <div class="flex justify-between text-[11px] mb-1"><span class="font-semibold text-slate-700">${label}</span><b class="text-slate-800">${n}<span class="text-slate-400 font-medium"> / ${of}</span></b></div>
+          <div class="lp-bar slim"><div class="lp-grow" style="width:${w}%;background:#14b8a6"></div></div>
+          ${o ? `<button type="button" class="text-[10px] mt-1 text-slate-500 hover:text-slate-800" onclick="landingGo('${o.r.site.id}')">${list.length} waiting &bull; oldest ${accEsc(o.r.site.siteId)} (${o.d}d)</button>` : `<div class="text-[10px] mt-1 text-slate-400">${of ? 'Nothing waiting' : '&nbsp;'}</div>`}</div>`;
+      };
+      const cashHtml = accSites.length
+        ? cashRow('Accepted &rarr; PAC issued', pacDone.length, accSites.length, needPac, s => accDateOf(s)) +
+          cashRow('PAC &rarr; Invoiced', invDone.length, pacDone.length, needInv, s => s.acceptance.pacDate)
+        : '<div class="text-xs text-slate-400 text-center py-10">No accepted sites yet.</div>';
+
+      /* ---------- Bullet graphs (Stephen Few) ---------- */
+      const TARGETS = { sla: 95, acceptance: 90 };   // change these two numbers to your own targets
+      const bullet = (label, v, target, sub) => `<div class="mb-4">
+        <div class="flex justify-between text-[11px] mb-1"><span class="font-semibold text-slate-700">${label}</span><b class="text-slate-800">${v}%</b></div>
+        <div class="relative" style="height:18px;border-radius:4px;overflow:hidden;background:linear-gradient(90deg,#ddd5ea 0 50%,#ebe6f3 50% 80%,#f6f3fa 80% 100%)">
+          <div style="position:absolute;left:0;top:5px;height:8px;width:${v}%;background:#2b1150"></div>
+          <div title="Target ${target}%" style="position:absolute;top:2px;bottom:2px;width:3px;left:calc(${target}% - 1px);background:${v >= target ? '#14b8a6' : '#ef4444'}"></div>
+        </div>
+        <div class="text-[10px] text-slate-400 mt-0.5">Target ${target}% &bull; ${sub}</div></div>`;
+      const bulletsHtml = bullet('Sites on time (SLA)', slaPct, TARGETS.sla, `${onTime} of ${total} sites`) +
+        bullet('Finished sites accepted', pctOf(cnt.delivered, finishedAll), TARGETS.acceptance, `${cnt.delivered} of ${finishedAll} finished`);
+
       const section = t => `<div class="lp-section"><span>${t}</span></div>`;
 
       body.innerHTML = `
         <div class="${anim ? 'lp-anim' : ''} space-y-5">
+          ${chipsBar}
           ${section('Rollout Performance')}
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <div class="lp-card p-5 lg:col-span-7">
@@ -1159,11 +1408,11 @@
           </div>
 
           <div class="grid grid-cols-2 lg:grid-cols-5 gap-4 items-stretch">
-            ${stat('CGA Received', total, 'All sites in the tracker', C.cga, 100)}
-            ${stat('Started', started, 'of CGA sites', C.started, pct(started), list(r => !!r.site.startDate))}
+            ${stat('CGA Received', total, 'All sites in the tracker', C.cga, 100, null, wkSeries(rows.map(r => r.site.cgaDate)))}
+            ${stat('Started', started, 'of CGA sites', C.started, pct(started), list(r => !!r.site.startDate), wkSeries(rows.map(r => r.site.startDate)))}
             ${stat('Not Started Yet', cnt.notStarted, 'of CGA sites', C.notStarted, pct(cnt.notStarted), list(r => !r.site.startDate))}
-            ${stat('Finished', finishedAll, 'of CGA sites', C.finished, pct(finishedAll), list(r => !!r.site.finishDate))}
-            ${stat('Accepted', cnt.delivered, 'of CGA sites', C.delivered, pct(cnt.delivered), list(r => r.site.finishDate && acceptanceInfo(r.site).accepted))}
+            ${stat('Finished', finishedAll, 'of CGA sites', C.finished, pct(finishedAll), list(r => !!r.site.finishDate), wkSeries(rows.map(r => r.site.finishDate)))}
+            ${stat('Accepted', cnt.delivered, 'of CGA sites', C.delivered, pct(cnt.delivered), list(r => r.site.finishDate && acceptanceInfo(r.site).accepted), wkSeries(rows.map(r => { const v = accAcceptedVisit(r.site.acceptance); return v ? v.date : null; })))}
           </div>
 
           ${section('Weekly Progress &amp; SLA Health')}
@@ -1191,6 +1440,72 @@
                 <div class="flex-1 space-y-2">${slaRows}</div>
               </div>
               ${worst ? `<button type="button" onclick="landingGo('${worst.site.id}')" class="lp-worst"><span>Highest delay</span><b>${accEsc(worst.site.siteId)} &bull; ${worst.m.totalDelay}d</b></button>` : `<div class="lp-worst ok"><span>No delayed sites</span><b>All within SLA</b></div>`}
+            </div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lp-card p-5 lg:col-span-8">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <div class="text-sm font-bold text-slate-800">Total sites vs delayed sites &mdash; Stage 1 (CGA to Start)</div>
+                <div class="flex flex-wrap gap-1.5">${dc1.legend}</div>
+              </div>
+              ${dc1.chart}
+            </div>
+            <div class="lg:col-span-4 flex">${stage1Card}</div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lp-card p-5 lg:col-span-8">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <div class="text-sm font-bold text-slate-800">Total sites vs delayed sites &mdash; Stage 2 (Start to Finish)</div>
+                <div class="flex flex-wrap gap-1.5">${dc2.legend}</div>
+              </div>
+              ${dc2.chart}
+            </div>
+            <div class="lg:col-span-4 flex">${stage2Card}</div>
+          </div>
+
+          ${section('Needs Attention, Aging &amp; Deduction')}
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lp-card p-4 lg:col-span-5">
+              <div class="flex items-center justify-between mb-3">
+                <div class="text-sm font-bold text-slate-800">Needs attention</div>
+                <span class="lp-chip"><b>${attn.length}</b> sites</span>
+              </div>
+              <div class="space-y-1">${attnHtml}</div>
+            </div>
+            <div class="lp-card p-4 lg:col-span-4">
+              <div class="text-sm font-bold text-slate-800 mb-3">How long sites have been waiting</div>
+              ${ageStages}
+              <div class="flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-slate-500">${ageLegend}</div>
+            </div>
+            <div class="lp-card p-4 lg:col-span-3">
+              <div class="text-sm font-bold text-slate-800 mb-3">Deduction exposure</div>
+              <div class="text-4xl font-extrabold leading-none" style="color:${dedCol}">${dedRun.length}</div>
+              <div class="text-[11px] text-slate-500 mt-1">sites with a running deduction</div>
+              <div class="grid grid-cols-2 gap-2 mt-3 text-center">
+                <div class="lp-pill"><b>${dedAvg}%</b><span>Average</span></div>
+                <div class="lp-pill"><b>${dedMax}%</b><span>Highest</span></div>
+                <div class="lp-pill"><b>${dedNext}</b><span>Rise next week</span></div>
+                <div class="lp-pill"><b>${dedAcc.length}</b><span>Accepted w/ deduction</span></div>
+              </div>
+            </div>
+          </div>
+
+          ${section('Cycle Time, Cash &amp; Targets')}
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lp-card p-4 lg:col-span-5">
+              <div class="text-sm font-bold text-slate-800 mb-1">Cycle time &mdash; average days per stage</div>
+              <div class="text-[11px] text-slate-500 mb-3">Last 30 days vs all finished sites</div>
+              ${cycleHtml}
+            </div>
+            <div class="lp-card p-4 lg:col-span-4">
+              <div class="text-sm font-bold text-slate-800 mb-1">Cash pipeline</div>
+              <div class="text-[11px] text-slate-500 mb-3">From accepted visit to PAC to invoice</div>
+              ${cashHtml}
+            </div>
+            <div class="lp-card p-4 lg:col-span-3">
+              <div class="text-sm font-bold text-slate-800 mb-3">Against target</div>
+              ${bulletsHtml}
             </div>
           </div>
 
@@ -1245,7 +1560,9 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ topic: NTFY_TOPIC, title, message, priority: 4, tags: tags || [] })
-      }).then(r => r.ok).catch(() => false);
+      }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return true; })
+        .catch(() => fetch('https://ntfy.sh/' + NTFY_TOPIC, { method: 'POST', mode: 'no-cors', body: title + '\n' + message })
+          .then(() => true).catch(() => false));
     }
 
     function notifyUserTag() {
@@ -2121,6 +2438,17 @@
       saveSites();
       closeModal('actionModal');
       renderSites();
+      const evMap = {
+        START: ['Site Started', 'rocket'],
+        STOP_JUSTIFIED: ['Site Stopped (justified)', 'warning'],
+        STOP_UNJUSTIFIED: ['Site Stopped (unjustified)', 'rotating_light'],
+        RESUME: ['Site Resumed', 'arrow_forward'],
+        FINISH: ['Site Finished', 'checkered_flag']
+      };
+      if (evMap[actionType]) {
+        const stopReason = (actionType.startsWith('STOP') && site.stops.length) ? ` - ${site.stops[site.stops.length - 1].reason || ''}` : '';
+        notifyPhone(evMap[actionType][0], `${site.siteId} (${SLA_CONFIG[site.type] ? SLA_CONFIG[site.type].label : site.type}) - ${selectedDate}${stopReason}${notifyUserTag()}`, [evMap[actionType][1]]);
+      }
       showToast(`Updated ${site.siteId} (${actionType.replace('_', ' ')}).`);
     }
 
@@ -2914,6 +3242,11 @@
       saveSites();
       closeModal('sheetModal');
       showToast(`Sheet data saved for ${site.siteId}.`);
+    }
+  </script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
     }
   </script>
 </body>

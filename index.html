@@ -188,6 +188,8 @@
     .lp-filter { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
     .lp-filter span { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #d8b4fe; margin-right: 4px; }
     .lp-filter button { padding: 6px 16px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #e9d5ff; background: rgba(255,255,255,.08); border: 1px solid rgba(216,180,254,.35); transition: all .15s; }
+    .lp-lg { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #475569; }
+    .lp-lg b { width: 18px; height: 0; border-top: 3px solid; }
     .lp-month { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; }
     .lp-month span { margin-right: 0; }
     .lp-month select { padding: 6px 30px 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #e9d5ff; background-color: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); cursor: pointer; appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23e9d5ff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
@@ -1225,6 +1227,70 @@
       const stage1Card = stageCard('Stage 1 - CGA to Start', '#f59e0b', d1.length, d1);
       const stage2Card = stageCard('Stage 2 - Start to Finish', '#dc2626', d2.length, d2);
 
+
+      /* ---------- Performance by site type (radar + table) ---------- */
+      const monthRows = lpMonth === 'ALL' ? allRows : allRows.filter(r => String(r.site.cgaDate || '').slice(0, 7) === lpMonth);
+      const radarAxes = ['On time', 'Started', 'Finished', 'Accepted', 'PAC'];
+      const radarTypes = [
+        { t: 'SHARING', name: 'Sharing', color: '#7c3aed', dash: '' },
+        { t: 'RT', name: 'RT', color: '#0d9488', dash: '9 6' },
+        { t: 'GF', name: 'GF', color: '#d97706', dash: '2 5' }
+      ];
+      const pcOf = (n, d) => d ? Math.round(n / d * 100) : 0;
+      radarTypes.forEach(x => {
+        const rs = monthRows.filter(r => r.site.type === x.t);
+        const fin = rs.filter(r => r.site.finishDate);
+        const acc = fin.filter(r => acceptanceInfo(r.site).accepted);
+        const pacN = acc.filter(r => r.site.acceptance && r.site.acceptance.pacDate).length;
+        const began = rs.filter(r => r.site.startDate);   // On time is judged only on sites that actually started
+        x.n = rs.length;
+        x.cells = [[began.filter(r => r.m.totalDelay <= 0).length, began.length], [began.length, rs.length], [fin.length, rs.length], [acc.length, fin.length], [pacN, acc.length]];
+        x.vals = x.cells.map(c => pcOf(c[0], c[1]));
+      });
+      const rcx = 130, rcy = 112, rR = 76;
+      const rpt = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; return [rcx + rR * v / 100 * Math.cos(a), rcy + rR * v / 100 * Math.sin(a)]; };
+      const rpoly = v => v.map((q, i) => rpt(i, q).map(n => n.toFixed(1)).join(',')).join(' ');
+      const radarRings = [25, 50, 75, 100].map(r => `<polygon points="${rpoly([r, r, r, r, r])}" fill="none" stroke="#e2dbf0" stroke-width="1"/>`).join('');
+      const radarSpokes = radarAxes.map((_, i) => { const p = rpt(i, 100); return `<line x1="${rcx}" y1="${rcy}" x2="${p[0].toFixed(1)}" y2="${p[1].toFixed(1)}" stroke="#e2dbf0" stroke-width="1"/>`; }).join('');
+      const radarLabels = radarAxes.map((a, i) => {
+        const p = rpt(i, 100), mid = Math.abs(p[0] - rcx) < 5, anchor = mid ? 'middle' : (p[0] > rcx ? 'start' : 'end');
+        const dx = mid ? 0 : (p[0] > rcx ? 8 : -8), dy = p[1] < rcy - 10 ? -8 : (p[1] > rcy + 10 ? 16 : 4);
+        return `<text x="${(p[0] + dx).toFixed(1)}" y="${(p[1] + dy).toFixed(1)}" text-anchor="${anchor}" font-size="12" font-weight="600" fill="#64748b">${a}</text>`;
+      }).join('');
+      const radarShapes = radarTypes.filter(x => x.n > 0).map(x => `
+        <polygon points="${rpoly(x.vals)}" fill="${x.color}" fill-opacity=".12" stroke="${x.color}" stroke-width="2.5" stroke-linejoin="round" ${x.dash ? `stroke-dasharray="${x.dash}"` : ''}/>
+        ${x.vals.map((v, i) => { const p = rpt(i, v); return `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4" fill="${x.color}" stroke="#fff" stroke-width="1.5"><title>${x.name} - ${radarAxes[i]}: ${v}% (${x.cells[i][0]} of ${x.cells[i][1]})</title></circle>`; }).join('')}`).join('');
+      const radarLegend = radarTypes.map(x => `<span class="lp-lg"><b style="border-color:${x.color};border-top-style:${x.dash === '' ? 'solid' : (x.dash === '2 5' ? 'dotted' : 'dashed')}"></b>${x.name} (${x.n})</span>`).join('');
+      const radarHtml = radarTypes.some(x => x.n > 0)
+        ? `<svg viewBox="0 0 260 214" class="w-full" style="max-height:340px" role="img" aria-label="Radar of on-time, started, finished, accepted and PAC percentages per site type">${radarRings}${radarSpokes}${radarShapes}${radarLabels}</svg>`
+        : '<div class="text-sm text-slate-400 text-center py-16">No sites to compare yet.</div>';
+      const heat = (v, has) => has ? `background:rgba(91,44,145,${(.08 + .62 * v / 100).toFixed(2)});color:${v > 55 ? '#fff' : '#1e293b'}` : 'color:#94a3b8';
+      const typeTable = radarTypes.map(x => `<tr><td class="font-bold text-slate-800 py-2 pr-2" style="white-space:nowrap"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${x.color};margin-right:8px"></i>${x.name} <span class="text-slate-400 font-medium">(${x.n})</span></td>${x.cells.map((c, i) => `<td class="text-center" style="padding:8px 6px;${heat(x.vals[i], c[1] > 0)}"><div class="font-extrabold">${c[1] ? x.vals[i] + '%' : '-'}</div><div class="text-[10px] opacity-70">${c[0]}/${c[1]}</div></td>`).join('')}</tr>`).join('');
+
+
+      /* ---------- At risk: not started yet, but the SLA clock is already running ---------- */
+      const riskList = rows.filter(r => !r.site.startDate && !r.site.finishDate)
+        .map(r => ({ r, used: r.m.totalNet / r.m.slaTarget, left: r.m.slaTarget - r.m.totalNet }))
+        .filter(x => x.used >= 0.5)
+        .sort((a, b) => a.left - b.left);
+      const riskPassed = riskList.filter(x => x.left < 0).length;
+      const riskColor = left => left < 0 ? '#dc2626' : left <= 5 ? '#f59e0b' : '#7c3aed';
+      const riskItems = riskList.slice(0, 8).map(x => `
+        <button type="button" onclick="landingGo('${x.r.site.id}')" class="w-full text-left py-2 border-b border-slate-100 hover:bg-slate-50">
+          <div class="flex justify-between text-xs"><span class="font-bold text-slate-800">${accEsc(x.r.site.siteId)} <span class="text-slate-400 font-medium">${(radarTypes.find(t => t.t === x.r.site.type) || { name: x.r.site.type }).name}</span></span>
+            <span class="font-semibold" style="color:${riskColor(x.left)}">${x.left < 0 ? 'SLA passed by ' + (-x.left) + 'd' : x.left + 'd left'}</span></div>
+          <div class="mt-1" style="height:6px;background:#f1edf7;border-radius:4px"><div style="width:${Math.min(100, Math.round(x.used * 100))}%;height:100%;background:${riskColor(x.left)};border-radius:4px"></div></div>
+        </button>`).join('') + (riskList.length > 8 ? `<div class="text-[11px] text-slate-400 text-center pt-2">+ ${riskList.length - 8} more</div>` : '');
+      const riskCard = `
+            <div class="lp-card p-5">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                <div class="text-sm font-bold text-slate-800">At risk &mdash; not started yet</div>
+                <span class="lp-chip"><b>${riskList.length}</b> sites${riskPassed ? ` &bull; <b style="color:#dc2626">${riskPassed}</b> past SLA` : ''}</span>
+              </div>
+              <div class="text-[11px] text-slate-500 mb-2">Sites that have not started and have already used half or more of their SLA time (from the CGA date).</div>
+              ${riskItems || '<div class="text-xs text-slate-400 text-center py-6">No unstarted site is close to its SLA.</div>'}
+            </div>`;
+
       /* ---------- Pipeline + by type ---------- */
       const funnel = [
         { label: 'CGA Received', n: total, color: C.cga },
@@ -1462,6 +1528,23 @@
               ${dc2.chart}
             </div>
             <div class="lg:col-span-4 flex">${stage2Card}</div>
+          </div>
+
+          ${section('Performance by Site Type')}
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <div class="lp-card p-5 lg:col-span-5">
+              <div class="text-sm font-bold text-slate-800 mb-2">Performance by site type</div>
+              ${radarHtml}
+              <div class="flex flex-wrap justify-center gap-4 mt-1">${radarLegend}</div>
+            </div>
+            <div class="lg:col-span-7 flex flex-col gap-4">
+            <div class="lp-card p-5">
+              <div class="text-sm font-bold text-slate-800 mb-3">The numbers behind the radar</div>
+              <div style="overflow-x:auto"><table class="w-full text-xs"><thead><tr class="text-[10px] uppercase tracking-wider text-slate-500"><th class="text-left py-1">Type</th>${radarAxes.map(a => `<th>${a}</th>`).join('')}</tr></thead><tbody>${typeTable}</tbody></table></div>
+              <div class="text-[11px] text-slate-500 mt-3 leading-relaxed">Started and Finished are % of the type's sites. On time is % of the <b>started</b> sites that are still within their SLA (sites not started yet are not counted). Accepted is % of finished sites. PAC is % of accepted sites. Follows the month filter (not the type filter).</div>
+            </div>
+            ${riskCard}
+            </div>
           </div>
 
           ${section('Needs Attention, Aging &amp; Deduction')}

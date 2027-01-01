@@ -124,7 +124,8 @@
     .lp-escape-bar .lp-escape { height: 42px; padding: 0 26px; font-size: 13px; margin: 0; }
     .lp-escape-bar .lp-print { width: 42px; padding: 0; justify-content: center; }
     .lp-escape-bar svg { width: 17px; height: 17px; }
-    .lp-dd summary { cursor: pointer; font-size: 11px; font-weight: 700; color: var(--c); list-style: none; }
+    .lp-dd { position: relative; }
+    .lp-dd summary { padding: 4px 0; cursor: pointer; font-size: 11px; font-weight: 700; color: var(--c); list-style: none; }
     .lp-dd summary::-webkit-details-marker { display: none; }
     .lp-dd-list { position: absolute; left: 0; right: 0; top: 100%; margin-top: -2px; z-index: 40; max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; border: 1px solid rgba(148,163,184,.45); border-radius: 12px; background: rgba(255,255,255,.88); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 14px 30px rgba(10,3,24,.35); }
     .lp-dd-list button { text-align: left; padding: 6px 10px; font-size: 12px; font-weight: 600; color: #334155; border-bottom: 1px solid #f1f5f9; }
@@ -173,6 +174,8 @@
     .lp-anim .grid > .lp-card:nth-child(4) { animation-delay: .2s; }
     .lp-anim .grid > .lp-card:nth-child(5) { animation-delay: .26s; }
     .lp-anim .lp-gv { animation: lpGauge 1.4s cubic-bezier(.2,.8,.2,1) both .2s; }
+    .lp-anim .lp-sweep { animation: lpSweep 1.4s cubic-bezier(.2,.8,.2,1) both .25s; }
+    @keyframes lpSweep { from { stroke-dasharray: 0 200; } }
     .lp-anim .lp-line { animation: lpDraw 1.6s ease-out both; }
     .lp-anim .lp-ring { animation: lpRing 1.4s ease-out both; }
     .lp-anim .lp-grow { transform-origin: left; animation: lpGrow 1.1s cubic-bezier(.2,.8,.2,1) both .25s; }
@@ -190,6 +193,33 @@
     .lp-filter button { padding: 6px 16px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #e9d5ff; background: rgba(255,255,255,.08); border: 1px solid rgba(216,180,254,.35); transition: all .15s; }
     .lp-lg { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #475569; }
     .lp-lg b { width: 18px; height: 0; border-top: 3px solid; }
+    .lp-frow { display: grid; grid-template-columns: 150px minmax(0,1fr) 56px 150px 170px; gap: 16px; align-items: center; padding: 12px 0; border-top: 1px solid #f1edf9; }
+    .lp-fhead { border-top: 0; padding: 8px 0 6px; font-size: 11px; font-weight: 700; color: #94a3b8; }
+    .lp-fhead span:nth-child(2) { text-align: center; }
+    @media (max-width: 900px) { .lp-fhead { display: none; } .lp-frow { grid-template-columns: 1fr auto; } .lp-frow > span:nth-child(2) { grid-column: 1 / -1; order: 3; } }
+    .lp-anim .lp-rise { transform-origin: bottom; animation: lpRise 1.1s cubic-bezier(.2,.8,.2,1) both .25s; }
+    @keyframes lpRise { from { transform: scaleY(0); } }
+    .lp-tv { background: #1f0d38; overflow-y: auto; }
+    .lp-tv #landingBody { zoom: 1.15; }
+    .lp-week { position: relative; z-index: 35; padding: 20px; border-radius: 20px; color: #fff; background: linear-gradient(135deg, #2b1150 0%, #6d28d9 100%); border: 2px solid #fbbf24; box-shadow: 0 0 0 5px rgba(251,191,36,.18), 0 16px 40px rgba(10,3,24,.45); }
+    .lp-hint { font-size: 12px; opacity: .65; margin-top: 2px; }
+    .lp-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; width: fit-content; max-width: 100%; margin-left: auto; margin-right: auto; padding: 6px; border-radius: 18px; background: rgba(255,255,255,.07); border: 1px solid rgba(196,181,253,.28); }
+    .lp-tabs button { display: inline-flex; align-items: center; gap: 8px; padding: 10px 22px; border: 0; border-radius: 13px; font-size: 13px; font-weight: 700; color: #cdbdf2; background: transparent; cursor: pointer; transition: background .2s, color .2s, box-shadow .2s; }
+    .lp-tabs button svg { width: 16px; height: 16px; }
+    .lp-tabs button:hover { background: rgba(255,255,255,.1); color: #fff; }
+    .lp-tabs button.on { background: linear-gradient(135deg, #8b5cf6, #5b2c91); color: #fff; box-shadow: 0 6px 18px rgba(139,92,246,.45), inset 0 1px 0 rgba(255,255,255,.25); }
+    .lp-tabs button:focus-visible { outline: 2px solid #fbbf24; outline-offset: 2px; }
+    .lp-tab { display: none; }
+    .lp-tab.on { display: block; }
+    @media print { .lp-tab { display: block !important; } .lp-tabs { display: none !important; } }
+    .lp-split { display: flex; gap: 3px; height: 8px; margin-top: 14px; padding: 0; border-radius: 99px; overflow: hidden; background: #f0ebfa; }
+    .lp-split > div { border-radius: 99px; }
+    .lp-bar, .lp-bar.slim { height: 8px; border-radius: 99px; background: #f0ebfa; overflow: hidden; }
+    .lp-bar > div, .lp-split > div, .lp-grow { background-image: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.35)) !important; }
+    .lp-bar > div, .lp-grow { border-radius: 99px; }
+    .lp-stat::before { left: 20px !important; right: auto !important; width: 42px; height: 4px !important; border-radius: 0 0 6px 6px !important; }
+    .lp-more summary { cursor: pointer; text-align: center; font-size: 12px; font-weight: 700; color: #7c3aed; padding: 8px; list-style: none; }
+    .lp-more summary::-webkit-details-marker { display: none; }
     .lp-month { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; }
     .lp-month span { margin-right: 0; }
     .lp-month select { padding: 6px 30px 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #e9d5ff; background-color: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); cursor: pointer; appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23e9d5ff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
@@ -219,6 +249,159 @@
       border-radius: 12px; background: #fff; color: #334155; cursor: pointer; transition: all .15s; }
     .acc-opt:hover { border-color: #c9b6e2; background: var(--brand-soft); }
     .acc-opt-on { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-dark); box-shadow: 0 0 0 3px rgba(91,44,145,.12); }
+      /* ===== Delay Evidence Report ===== */
+    #evidence { display: none; position: fixed; inset: 0; z-index: 200; overflow: auto; background: #475569; padding: 16px; }
+    .ev-bar { display: flex; justify-content: center; gap: 10px; margin-bottom: 12px; }
+    .ev-bar button { padding: 9px 20px; border-radius: 10px; background: #fff; font-weight: 700; font-size: 13px; }
+    .ev-bar .ev-primary { background: #5b2c91; color: #fff; }
+    .ev-warn { max-width: 800px; margin: 0 auto 12px; padding: 10px 14px; border-radius: 10px; background: #fef3c7; color: #92400e; font-size: 12px; }
+    .ev-page { max-width: 800px; margin: 0 auto; background: #fff; color: #0f172a; padding: 32px; font-size: 12px; line-height: 1.5; }
+    .ev-page header { display: flex; align-items: center; gap: 14px; border-bottom: 3px solid #5b2c91; padding-bottom: 12px; }
+    .ev-page header img { width: 56px; height: 56px; object-fit: contain; }
+    .ev-page h1 { font-size: 20px; font-weight: 800; color: #3b0764; }
+    .ev-page h2 { font-size: 13px; font-weight: 800; color: #5b2c91; margin: 18px 0 6px; break-after: avoid; }
+    .ev-ref { margin-left: auto; text-align: right; font-size: 11px; color: #475569; }
+    .ev-interim { margin-top: 12px; padding: 7px 10px; border: 1px solid #f59e0b; background: #fffbeb; font-weight: 700; color: #92400e; }
+    .ev-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
+    .ev-kpis div { border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px; text-align: center; }
+    .ev-kpis b { display: block; font-size: 22px; }
+    .ev-kpis span { font-size: 10px; color: #64748b; text-transform: uppercase; }
+    .ev-kpis .bad { border-color: #fca5a5; background: #fef2f2; color: #b91c1c; }
+    .ev-page table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    .ev-page th, .ev-page td { border: 1px solid #cbd5e1; padding: 4px 6px; text-align: left; vertical-align: top; }
+    .ev-page th { background: #f4effa; }
+    .ev-page tr { break-inside: avoid; }
+    .ev-total td { font-weight: 800; background: #f8fafc; }
+    .ev-page ul { list-style: disc; padding-left: 18px; }
+    .ev-note { font-size: 10px; color: #64748b; margin-top: 4px; }
+    .ev-sign { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 56px; break-inside: avoid; }
+    .ev-sign div { border-top: 1px solid #0f172a; padding-top: 6px; text-align: center; font-weight: 700; }
+    @page evidencePage { size: A4 portrait; margin: 10mm; }
+    @media print {
+      body.ev-printing > *:not(#evidence) { display: none !important; }
+      body.ev-printing { overflow: visible !important; background: #fff !important; }
+      body.ev-printing #evidence { display: block !important; position: static; overflow: visible; background: #fff; padding: 0; page: evidencePage; }
+      body.ev-printing .ev-bar, body.ev-printing .ev-warn { display: none !important; }
+      body.ev-printing .ev-page { max-width: none; padding: 0; }
+      body.ev-printing * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+    /* site card header: actions always on the right */
+    @media (min-width: 900px) {
+      .site-head.flex { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+      .site-head.flex > .site-actions { justify-content: flex-end; justify-self: end; max-width: 760px; }
+      .site-head.flex > .site-pen { grid-column: 1 / -1; }
+      .site-actions button { white-space: nowrap; }
+    }
+      /* ===== Modern UI refresh: tabs, progress bars, counters (overrides, keep last) ===== */
+    .lp-tabs { gap: 2px; padding: 4px; border-radius: 14px; background: rgba(20,7,36,.5); border: 1px solid rgba(196,181,253,.18); box-shadow: inset 0 1px 3px rgba(0,0,0,.35); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); max-width: 100%; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+    .lp-tabs::-webkit-scrollbar { display: none; }
+    .lp-tabs button { flex: none; padding: 9px 20px; border-radius: 10px; font-size: 13px; font-weight: 600; letter-spacing: .01em; color: #b9a6e3; white-space: nowrap; transition: background .18s, color .18s, box-shadow .18s; }
+    .lp-tabs button svg { width: 15px; height: 15px; opacity: .8; }
+    .lp-tabs button:hover { background: rgba(255,255,255,.07); color: #fff; }
+    .lp-tabs button.on { background: #fff; color: var(--brand-dark); box-shadow: 0 2px 10px rgba(10,3,24,.45), 0 0 0 1px rgba(255,255,255,.6); }
+    .lp-tabs button.on svg { color: #7c3aed; opacity: 1; }
+    .lp-tabs button:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 2px; }
+    .lp-card .lp-tabs { background: #f3eefa; border-color: rgba(91,44,145,.12); box-shadow: inset 0 1px 2px rgba(31,13,56,.08); backdrop-filter: none; }
+    .lp-card .lp-tabs button { color: #6b5a8c; }
+    .lp-card .lp-tabs button:hover { background: rgba(91,44,145,.08); color: var(--brand-dark); }
+    .lp-card .lp-tabs button.on { background: var(--brand); color: #fff; box-shadow: 0 2px 8px rgba(91,44,145,.35); }
+    .lp-card .lp-tabs button.on svg { color: #fff; }
+    @media (max-width: 640px) { .lp-tabs { justify-content: flex-start; } .lp-tabs button { padding: 8px 14px; font-size: 12px; } }
+
+    .lp-bar, .lp-bar.slim, .lp-split { height: 8px; border-radius: 99px; background: #ebe5f5; box-shadow: inset 0 1px 2px rgba(31,13,56,.14); overflow: hidden; }
+    .lp-bar.slim { height: 6px; }
+    .lp-split { gap: 2px; background: #ebe5f5; }
+    .lp-bar > div, .lp-split > div, .lp-grow { border-radius: 99px; background-image: linear-gradient(180deg, rgba(255,255,255,.4) 0%, rgba(255,255,255,0) 55%, rgba(0,0,0,.1) 100%) !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
+
+    .lp-stat { border: 1px solid rgba(91,44,145,.1); background: linear-gradient(180deg, color-mix(in srgb, var(--c, #5b2c91) 6%, #fff) 0%, #fff 55%); }
+    .lp-stat::before { left: 18px !important; width: 36px; height: 3px !important; border-radius: 0 0 4px 4px !important; }
+    .lp-stat [data-count] { font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+    .lp-card:hover { box-shadow: 0 16px 36px rgba(10,3,24,.45); }
+    @media (prefers-reduced-motion: reduce) { .lp-card, .lp-tabs button { transition: none; } .lp-card:hover { transform: none; } }
+      /* ===== Refresh pass 2: sentence-case labels, calmer weekly card, unified radii, sticky tabs, TV sizing ===== */
+    .uppercase, .kpi-row-title, .lp-section span, .lp-gauge-lbl, .lp-accbox-t, .lp-filter span, .ev-kpis span { text-transform: none !important; }
+    .kpi-row-title, .lp-section span, .lp-gauge-lbl, .lp-accbox-t, .lp-filter span { letter-spacing: .02em !important; }
+    #landing .tracking-wider, #landing .tracking-widest, .tracking-wider { letter-spacing: .01em !important; }
+
+    .lp-week { border: 1px solid rgba(251,191,36,.5); box-shadow: 0 12px 32px rgba(10,3,24,.4); }
+
+    .lp-card, .lp-week, .kpi-dd-panel, #landing .rounded-xl, #landing .rounded-2xl { border-radius: 16px; }
+    .kpi-dd-item, .lp-act, #landing .rounded-lg, #landing .rounded-md { border-radius: 10px; }
+
+    .lp-tabs { position: sticky; top: 10px; z-index: 40; background: rgba(20,7,36,.82); }
+    .lp-card .lp-tabs { position: static; background: #f3eefa; }
+
+    .lp-tv #landingBody { zoom: 1; }
+    .lp-tv .lp-stat [data-count] { font-size: 3.25rem !important; }
+    .lp-tv [data-count][style*="64px"] { font-size: 88px !important; }
+    .lp-tv [data-count][style*="36px"] { font-size: 46px !important; }
+    .lp-tv .text-xs { font-size: 14px !important; }
+    .lp-tv .text-sm { font-size: 16px !important; }
+      .lp-tabs .lp-snd { padding: 9px 12px; margin-left: 4px; border-left: 1px solid rgba(196,181,253,.2); border-radius: 0 10px 10px 0; opacity: .75; }
+    .lp-tabs .lp-snd:hover { opacity: 1; }
+      /* ===== Opening weekly report card (modern) ===== */
+    .lpb { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: flex-start; justify-content: center; padding: 16px; overflow: auto; background: rgba(10,3,24,.66); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); animation: lpbIn .25s ease; }
+    @keyframes lpbIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes lpbUp { from { opacity: 0; transform: translateY(16px) scale(.985); } to { opacity: 1; transform: none; } }
+    @keyframes lpbFill { from { width: 0; } }
+    .lpb-card { width: min(720px, 100%); margin: auto; background: #faf8fd; color: #2b1150; border-radius: 16px; overflow: hidden; box-shadow: 0 32px 90px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.08); animation: lpbUp .32s ease; }
+    .lpb-head { padding: 22px 28px 24px; color: #fff; background: radial-gradient(120% 140% at 100% 0%, rgba(167,139,250,.45) 0%, rgba(167,139,250,0) 55%), linear-gradient(135deg, #1d0a3a 0%, #4a2378 60%, #5b2c91 100%); }
+    .lpb-top { display: flex; align-items: center; gap: 10px; }
+    .lpb-mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.2); }
+    .lpb-mark svg { width: 16px; height: 16px; }
+    .lpb-kicker { font-size: 13px; font-weight: 700; color: #ddd0fb; }
+    .lpb-title { font-size: 26px; font-weight: 800; letter-spacing: -.02em; margin: 14px 0 10px; }
+    .lpb-sub { display: flex; flex-wrap: wrap; gap: 6px; }
+    .lpb-pill { font-size: 11px; font-weight: 600; padding: 4px 11px; border-radius: 99px; background: rgba(255,255,255,.13); border: 1px solid rgba(255,255,255,.18); color: #efe7ff; }
+    .lpb-body { padding: 20px 28px 6px; }
+    .lpb-hero { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 12px; font-size: 14px; margin-bottom: 16px; }
+    .lpb-hero b { font-weight: 800; }
+    .lpb-hero i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+    .lpb-hero.warn { background: #fff4e5; color: #7c3d00; } .lpb-hero.warn i { background: #f59e0b; box-shadow: 0 0 0 4px rgba(245,158,11,.25); }
+    .lpb-hero.ok { background: #eafaf0; color: #14532d; } .lpb-hero.ok i { background: #16a34a; box-shadow: 0 0 0 4px rgba(22,163,74,.25); }
+    .lpb-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .lpb-tile { position: relative; background: #fff; border: 1px solid rgba(91,44,145,.1); border-radius: 12px; padding: 14px 14px 12px; box-shadow: 0 1px 2px rgba(31,13,56,.04); }
+    .lpb-ic { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; margin-bottom: 10px; color: var(--c); background: color-mix(in srgb, var(--c) 13%, #fff); }
+    .lpb-ic svg { width: 16px; height: 16px; }
+    .lpb-tile b { display: block; font-size: 30px; line-height: 1; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+    .lpb-tile span { display: block; font-size: 12px; font-weight: 700; margin-top: 6px; color: #2b1150; }
+    .lpb-tile em { font-style: normal; font-size: 11px; color: #94a3b8; }
+    .lpb-h { font-size: 13px; font-weight: 800; margin: 22px 0 10px; }
+    .lpb-act { background: #fff; border: 1px solid rgba(91,44,145,.1); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; box-shadow: 0 1px 2px rgba(31,13,56,.04); }
+    .lpb-act-top { display: flex; align-items: center; gap: 12px; }
+    .lpb-aic { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; flex: none; color: var(--c); background: color-mix(in srgb, var(--c) 12%, #fff); }
+    .lpb-aic svg { width: 17px; height: 17px; }
+    .lpb-act-tx { flex: 1; min-width: 0; }
+    .lpb-act-t { font-size: 14px; font-weight: 800; }
+    .lpb-act-n { font-size: 12px; color: #64748b; margin-top: 1px; }
+    .lpb-act-top b { font-size: 30px; font-weight: 800; line-height: 1; color: var(--c); font-variant-numeric: tabular-nums; }
+    .lpb-bar { height: 6px; border-radius: 99px; background: #eee9f7; margin-top: 12px; overflow: hidden; }
+    .lpb-bar i { display: block; height: 100%; border-radius: 99px; background: var(--c); animation: lpbFill .8s .2s ease both; }
+    .lpb-pct { font-size: 11px; color: #94a3b8; margin-top: 5px; }
+    .lpb-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .lpb-chip { font-size: 11px; font-weight: 700; padding: 4px 11px; border-radius: 99px; background: #f3eefa; color: #5b2c91; border: 1px solid rgba(91,44,145,.12); cursor: pointer; transition: background .15s, color .15s; }
+    .lpb-chip:hover { background: #5b2c91; color: #fff; }
+    .lpb-more { font-size: 11px; color: #64748b; align-self: center; }
+    .lpb-foot { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 28px 20px; margin-top: 6px; border-top: 1px solid rgba(91,44,145,.1); background: #fff; }
+    .lpb-btn { display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px; border-radius: 10px; font-size: 12px; font-weight: 700; border: 1px solid rgba(91,44,145,.22); background: #fff; color: #5b2c91; cursor: pointer; transition: background .15s, box-shadow .15s; }
+    .lpb-btn:hover { background: #f3eefa; }
+    .lpb-btn svg { width: 15px; height: 15px; }
+    .lpb-ghost { border-color: transparent; color: #64748b; background: transparent; }
+    @media (max-width: 560px) { .lpb-tiles { grid-template-columns: repeat(2, 1fr); } .lpb-body, .lpb-head, .lpb-foot { padding-left: 16px; padding-right: 16px; } .lpb-title { font-size: 22px; } }
+    @media (prefers-reduced-motion: reduce) { .lpb, .lpb-card, .lpb-bar i { animation: none; } }
+      /* ===== Toolbar (replaces the weekly progress card) ===== */
+    .lp-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border-radius: 16px; background: rgba(255,255,255,.06); border: 1px solid rgba(196,181,253,.16); }
+    .lp-toolbar .lp-filter { justify-content: flex-start; }
+    .lp-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .lp-seg { display: flex; padding: 3px; border-radius: 999px; background: rgba(20,7,36,.5); border: 1px solid rgba(196,181,253,.18); }
+    .lp-seg button { padding: 5px 14px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #cdbdf2; transition: background .15s, color .15s; }
+    .lp-seg button:hover { color: #fff; }
+    .lp-seg button.on { background: #fff; color: #2b1150; }
+    .lp-tool { padding: 7px 16px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #f3e8ff; background: rgba(255,255,255,.08); border: 1px solid rgba(216,180,254,.3); transition: background .15s; }
+    .lp-tool:hover { background: rgba(255,255,255,.16); }
+    .lp-tool-main { color: #fff; border-color: transparent; background: linear-gradient(135deg, #7c3aed, #d946ef); box-shadow: 0 6px 16px rgba(168,85,247,.4); }
+    .lp-tool-main:hover { background: linear-gradient(135deg, #6d28d9, #c026d3); }
+    @media (max-width: 720px) { .lp-toolbar { padding: 10px; } .lp-tools { width: 100%; justify-content: space-between; } }
   </style>
 </head>
 <body class="text-slate-800 antialiased">
@@ -733,6 +916,7 @@
     let dbRef = null;
 
     function saveSites() {
+      logSiteChanges();
       const json = JSON.stringify(sites);
       try { localStorage.setItem(STORAGE_KEY, json); } catch (e) {}
       if (dbRef) dbRef.set(json).catch(e => { console.error(e); showToast('Sync failed - check internet'); });
@@ -921,6 +1105,109 @@
 
     let lpAnimated = false;
     let lpType = 'ALL';
+    let lpTab = 'overview';   // overview | delays | performance | finance
+    let lpPerf = 'type';      // radar compares by 'type' or by 'category'
+    // ----- Tab-switch sound: short synthesized click (Web Audio, no audio files). On/off is remembered in localStorage. -----
+    let lpAudio = null;
+    const LP_ICON_ON = 'M11 5L6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 010 7M19 5a9 9 0 010 14';
+    const LP_ICON_OFF = 'M11 5L6 9H2v6h4l5 4V5zM22 9l-6 6M16 9l6 6';
+    function lpSndOn() { try { return localStorage.getItem('lpSnd') !== 'off'; } catch (e) { return true; } }
+    function lpSnd() {
+      if (!lpSndOn()) return;
+      try {
+        lpAudio = lpAudio || new (window.AudioContext || window.webkitAudioContext)();
+        if (lpAudio.state === 'suspended') lpAudio.resume();
+        // Soft, dry UI click: a 30 ms band-passed noise tick plus a short low "thock". No pitch rise, so it never sounds like a bubble.
+        const ctx = lpAudio, t = ctx.currentTime;
+        const len = Math.floor(ctx.sampleRate * .03), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), ng = ctx.createGain();
+        n.buffer = buf; f.type = 'bandpass'; f.frequency.value = 2400; f.Q.value = 1.2;
+        ng.gain.setValueAtTime(.16, t); ng.gain.exponentialRampToValueAtTime(.0001, t + .03);
+        n.connect(f); f.connect(ng); ng.connect(ctx.destination); n.start(t);
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(320, t);
+        o.frequency.exponentialRampToValueAtTime(230, t + .05);
+        g.gain.setValueAtTime(.0001, t);
+        g.gain.exponentialRampToValueAtTime(.09, t + .004);
+        g.gain.exponentialRampToValueAtTime(.0001, t + .07);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(t); o.stop(t + .08);
+      } catch (e) { /* sound is optional */ }
+    }
+    function lpSndBtn() {
+      const on = lpSndOn();
+      return `<button type="button" class="lp-snd" onclick="lpSndToggle(this)" aria-label="${on ? 'Mute tab sound' : 'Unmute tab sound'}" title="${on ? 'Tab sound: on' : 'Tab sound: off'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${on ? LP_ICON_ON : LP_ICON_OFF}"/></svg></button>`;
+    }
+    function lpSndToggle(btn) {
+      const on = !lpSndOn();
+      try { localStorage.setItem('lpSnd', on ? 'on' : 'off'); } catch (e) { /* ignore */ }
+      btn.outerHTML = lpSndBtn();
+      if (on) lpSnd();
+    }
+    function lpSetPerf(v) { lpSnd(); lpPerf = v; renderLanding(); }
+    function lpSetTab(t, fromUser) {
+      if (fromUser && t !== lpTab) lpSnd();
+      lpTab = t;
+      document.querySelectorAll('#landingBody .lp-tab').forEach(x => x.classList.toggle('on', x.dataset.tab === t));
+      document.querySelectorAll('#landingBody .lp-tabs button').forEach(x => { x.classList.toggle('on', x.dataset.tab === t); x.setAttribute('aria-selected', x.dataset.tab === t); });
+    }
+    // Sorts the rendered sections into tabs; drops the two blocks that repeated the Overview numbers
+    function lpBuildTabs(body) {
+      const root = body.firstElementChild;
+      if (!root || !root.querySelector(':scope > .lp-section')) return;
+      const names = [['overview', 'Overview'], ['delays', 'Delays'], ['performance', 'Performance'], ['finance', 'Acceptance']];
+      const tabs = {};
+      names.forEach(([k]) => { const d = document.createElement('div'); d.className = 'lp-tab space-y-5'; d.dataset.tab = k; tabs[k] = d; });
+      const bar = document.createElement('div');
+      bar.className = 'lp-tabs'; bar.setAttribute('role', 'tablist');
+      const icons = { overview: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', delays: 'M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0z', performance: 'M4 19V9M10 19V5M16 19v-7M22 19H2', finance: 'M9 12l2 2 4-5M21 12a9 9 0 11-18 0 9 9 0 0118 0z' };
+      bar.innerHTML = names.map(([k, n]) => `<button type="button" role="tab" data-tab="${k}" onclick="lpSetTab('${k}', true)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[k]}"/></svg>${n}</button>`).join('');
+      const first = root.querySelector(':scope > .lp-section');
+      bar.insertAdjacentHTML('beforeend', lpSndBtn());
+      root.insertBefore(bar, first);
+      let cur = null;
+      Array.from(root.children).forEach(el => {
+        if (el.classList.contains('lp-section')) {
+          const t = el.textContent;
+          cur = /Rollout Performance/.test(t) ? 'overview' : /Weekly Progress|Needs Attention/.test(t) ? 'delays' : /Performance by Site/.test(t) ? 'performance' : /Cycle Time/.test(t) ? 'finance' : 'old';
+          if (cur === 'old') { el.remove(); return; }
+        }
+        if (!cur) return;
+        if (cur === 'old') {
+          const acc = Array.from(el.querySelectorAll('.lp-card')).find(c => c.textContent.includes('Acceptance statistics'));
+          if (acc) { acc.className = 'lp-card p-5 space-y-4'; tabs.finance.appendChild(acc); }
+          el.remove(); return;
+        }
+        tabs[cur].appendChild(el);
+      });
+      names.forEach(([k]) => root.appendChild(tabs[k]));
+      const hints = [['Total CGA', 'All sites that received CGA'], ['Not started', 'No start date yet, as % of CGA'], ['Started', 'Sites with a start date, as % of CGA'],
+        ['Civil work finished', 'Finished out of started sites'], ['Acceptance statistics', ''], ['Acceptance', 'Accepted out of finished sites'], ['Site status distribution', 'Where every site stands today'],
+        ['Power status', 'Power connection of started sites'], ['Cumulative sites', 'Running total for each stage'], ['Stage 1 delay', 'CGA to Start, beyond its allowance'],
+        ['Stage 2 delay', 'Start to Finish, beyond its allowance'], ['Total delay', 'All stages against the site SLA'], ['Needs attention', 'Near or past SLA, or waiting on acceptance']];
+      root.querySelectorAll('.lp-card').forEach(card => {
+        const title = card.querySelector('.text-sm.font-bold');
+        if (!title) return;
+        const hit = hints.find(h => title.textContent.trim().startsWith(h[0]));
+        if (!hit || !hit[1]) return;
+        const line = document.createElement('div');
+        line.className = 'lp-hint'; line.textContent = hit[1];
+        const row = title.parentElement === card ? title : title.parentElement;
+        row.insertAdjacentElement('afterend', line);
+      });
+      lpSetTab(lpTab);
+    }
+    let lpView = 'cards';   // 'cards' or 'funnel'
+    function lpSetView(v) { lpView = v; renderLanding(); }
+    function lpTv() {
+      const el = document.getElementById('landing');
+      if (document.fullscreenElement) { document.exitFullscreen(); return; }
+      if (!el.requestFullscreen) { showToast('Full screen is not supported on this device'); return; }
+      el.requestFullscreen().then(() => el.classList.add('lp-tv')).catch(() => showToast('Could not open full screen'));
+    }
+    document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) { const el = document.getElementById('landing'); if (el) el.classList.remove('lp-tv'); } });
     let lpMonth = 'ALL';   // 'ALL' or 'YYYY-MM' (month the site's CGA was received)
     const LP_STATE_LABEL = { notStarted: 'Not started', inProgress: 'In progress', stopped: 'Stopped', finished: 'Finished', delivered: 'Accepted' };
     function lpSetType(t) { lpType = t; renderLanding(); }
@@ -980,6 +1267,80 @@
       const tip = document.getElementById('lpTip'); if (tip) tip.style.display = 'none';
     }
 
+    // ----- Opening weekly report card (shown once per session) -----
+    let lpBriefData = null, lpBriefDone = false;
+    function lpBriefHtml(d) {
+      const date = new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+      const ico = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg>`;
+      const TI = ['M22 12h-6l-2 3h-4l-2-3H2M5.45 5.11L2 12v6a2 2 0 002 2h16a2 2 0 002-2v-6l-3.45-6.89A2 2 0 0016.76 4H7.24a2 2 0 00-1.79 1.11z', 'M5 3l14 9-14 9V3z', 'M22 11.08V12a10 10 0 11-5.93-9.14M22 4L12 14.01l-3-3', 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM9 12l2 2 4-4'];
+      const TC = ['#7c3aed', '#0ea5e9', '#f97316', '#16a34a'];
+      const chips = list => list.slice().sort((a, b) => String(a.siteId).localeCompare(String(b.siteId))).slice(0, 8).map(s => `<button type="button" class="lpb-chip" onclick="lpBriefGo('${s.id}')">${accEsc(s.siteId)}</button>`).join('') + (list.length > 8 ? `<span class="lpb-more">+${list.length - 8} more</span>` : '');
+      const act = (title, note, list, color, icon) => {
+        const n = list.length, pct = d.total ? Math.round(n / d.total * 100) : 0;
+        return `<div class="lpb-act" style="--c:${color}">
+          <div class="lpb-act-top"><i class="lpb-aic">${ico(icon)}</i><div class="lpb-act-tx"><div class="lpb-act-t">${title}</div><div class="lpb-act-n">${note}</div></div><b>${n}</b></div>
+          <div class="lpb-bar"><i style="width:${n ? Math.max(pct, 3) : 0}%"></i></div>
+          <div class="lpb-pct">${pct}% of ${d.total} sites</div>
+          ${n ? `<div class="lpb-chips">${chips(list)}</div>` : ''}
+        </div>`;
+      };
+      const need = new Set([...d.waiting, ...d.soon, ...d.late].map(s => s.id)).size;
+      const hero = need
+        ? `<div class="lpb-hero warn"><i></i><span><b>${need}</b> site${need === 1 ? '' : 's'} need${need === 1 ? 's' : ''} attention this week</span></div>`
+        : '<div class="lpb-hero ok"><i></i><span><b>All clear</b> &mdash; nothing is waiting or close to its SLA</span></div>';
+      return `<div class="lpb-card" id="lpbCard">
+        <div class="lpb-head">
+          <div class="lpb-top"><span class="lpb-mark">${ico('M3 3v18h18M7 15l4-4 3 3 5-6')}</span><span class="lpb-kicker">Weekly report</span><span class="lpb-pill" style="margin-left:auto">${date}</span></div>
+          <div class="lpb-title">This week's progress</div>
+          <div class="lpb-sub"><span class="lpb-pill">${accEsc(d.scope)}</span><span class="lpb-pill">${d.total} sites</span></div>
+        </div>
+        <div class="lpb-body">
+          ${hero}
+          <div class="lpb-tiles">${d.tiles.map(([n, v], i) => `<div class="lpb-tile" style="--c:${TC[i]}"><i class="lpb-ic">${ico(TI[i])}</i><b>${v}</b><span>${n}</span><em>this week</em></div>`).join('')}</div>
+          <div class="lpb-h">Actions needed now</div>
+          ${act('Waiting for acceptance', 'Civil work finished, not accepted yet', d.waiting, '#b45309', 'M12 6v6l4 2M12 22a10 10 0 100-20 10 10 0 000 20z')}
+          ${act('About to pass SLA', 'Within the next 7 days', d.soon, '#dc2626', 'M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0zM12 9v4M12 17h.01')}
+          ${d.late.length ? act('Already past SLA', 'Open sites with delay', d.late, '#7f1d1d', 'M12 22a10 10 0 100-20 10 10 0 000 20zM15 9l-6 6M9 9l6 6') : ''}
+        </div>
+        <div class="lpb-foot" data-h2c-ignore>
+          <button type="button" class="lpb-btn" onclick="lpBriefImage()">Save as image</button>
+          <button type="button" class="lpb-btn lpb-ghost" onclick="lpBriefClose()" style="margin-left:auto">Close</button>
+        </div>
+      </div>`;
+    }
+    function lpBriefImage() {
+      const card = document.getElementById('lpbCard');
+      if (!card) return;
+      const run = () => window.html2canvas(card, { scale: 2, backgroundColor: null, ignoreElements: n => n.hasAttribute && n.hasAttribute('data-h2c-ignore') })
+        .then(c => { const a = document.createElement('a'); a.download = 'weekly-report-' + new Date().toISOString().slice(0, 10) + '.png'; a.href = c.toDataURL('image/png'); a.click(); })
+        .catch(() => showToast('Could not create the image'));
+      if (window.html2canvas) return run();
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+      s.onload = run; s.onerror = () => showToast('Could not load the image tool. Check the internet connection.');
+      document.head.appendChild(s);
+    }
+    function lpBriefKey(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); lpBriefClose(); } }
+    function lpBriefClose() {
+      document.removeEventListener('keydown', lpBriefKey, true);
+      const el = document.getElementById('lpBrief'); if (el) el.remove();
+    }
+    function lpBriefGo(id) { lpBriefClose(); landingGo(id); }
+    function lpBriefOpen() {
+      if (!lpBriefData || document.getElementById('lpBrief')) return;
+      const el = document.createElement('div');
+      el.id = 'lpBrief'; el.className = 'lpb'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Weekly report');
+      el.innerHTML = lpBriefHtml(lpBriefData);
+      el.addEventListener('click', e => { if (e.target === el) lpBriefClose(); });
+      document.body.appendChild(el);
+      document.addEventListener('keydown', lpBriefKey, true);
+    }
+    function lpMaybeBrief() {
+      if (lpBriefDone || !lpBriefData || !lpBriefData.total || !landingVisible() || document.getElementById('lpBrief')) return;
+      try { if (sessionStorage.getItem('lpBriefSeen') === '1') { lpBriefDone = true; return; } sessionStorage.setItem('lpBriefSeen', '1'); } catch (e) { /* ignore */ }
+      lpBriefDone = true;
+      lpBriefOpen();
+    }
     function renderLanding() {
       const body = document.getElementById('landingBody');
       if (!body) return;
@@ -992,8 +1353,13 @@
       const monthLabel = k => new Date(k + '-01T00:00:00Z').toLocaleString('en', { month: 'short', year: 'numeric', timeZone: 'UTC' });
       const monthSelect = `<label class="lp-month"><span>Month</span><select onchange="lpSetMonth(this.value)" aria-label="Filter by CGA month"><option value="ALL"${lpMonth === 'ALL' ? ' selected' : ''}>All months</option>${monthKeys.map(k => `<option value="${k}"${lpMonth === k ? ' selected' : ''}>${monthLabel(k)}</option>`).join('')}</select></label>`;
       const total = rows.length;
-      const chipsBar = `<div class="lp-filter"><span>Filter</span>${['ALL', 'SHARING', 'RT', 'GF'].map(t => `<button type="button" class="${lpType === t ? 'on' : ''}" onclick="lpSetType('${t}')">${t === 'ALL' ? 'All sites' : SLA_CONFIG[t].label}</button>`).join('')}${monthSelect}</div>`;
-      const C = { cga: '#7c3aed', started: '#10b981', notStarted: '#94a3b8', stopped: '#f59e0b', finished: '#6366f1', delivered: '#14b8a6', red: '#ef4444' };
+      const lpTools = `<div class="lp-tools">
+        <div class="lp-seg" role="group" aria-label="Rollout view">${['cards', 'funnel'].map(v => `<button type="button" class="${lpView === v ? 'on' : ''}" onclick="lpSetView('${v}')">${v === 'cards' ? 'Cards' : 'Funnel'}</button>`).join('')}</div>
+        <button type="button" class="lp-tool lp-tool-main" onclick="lpBriefOpen()">Weekly report</button>
+        <button type="button" class="lp-tool" onclick="lpTv()">Full screen</button>
+      </div>`;
+      const chipsBar = `<div class="lp-toolbar"><div class="lp-filter"><span>Filter</span>${['ALL', 'SHARING', 'RT', 'GF'].map(t => `<button type="button" class="${lpType === t ? 'on' : ''}" onclick="lpSetType('${t}')">${t === 'ALL' ? 'All sites' : SLA_CONFIG[t].label}</button>`).join('')}${monthSelect}</div>${lpTools}</div>`;
+      const C = { cga: '#7c3aed', started: '#0ea5e9', notStarted: '#94a3b8', stopped: '#f59e0b', finished: '#f97316', delivered: '#16a34a', red: '#ef4444' };
       const cnt = { notStarted: 0, inProgress: 0, stopped: 0, finished: 0, delivered: 0 };
       const byType = { SHARING: { notStarted: 0, inProgress: 0, stopped: 0, finished: 0, delivered: 0 }, RT: { notStarted: 0, inProgress: 0, stopped: 0, finished: 0, delivered: 0 }, GF: { notStarted: 0, inProgress: 0, stopped: 0, finished: 0, delivered: 0 } };
       rows.forEach(r => {
@@ -1072,17 +1438,17 @@
         const mx = Math.max(1, ...ser), W = 100, H = 22;
         const pts = ser.map((v, i) => `${(i / (ser.length - 1) * W).toFixed(1)},${(H - 2 - v / mx * (H - 4)).toFixed(1)}`).join(' ');
         const d = ser[ser.length - 1] - ser[ser.length - 2];
-        return `<div class="flex items-center gap-2 mt-2"><svg viewBox="0 0 ${W} ${H}" class="flex-1" style="height:22px" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg><span class="text-[10px] font-bold whitespace-nowrap">${d >= 0 ? '+' : ''}${d} this week</span></div>`;
+        return `<div class="flex items-center gap-2 mt-2"><svg viewBox="0 0 ${W} ${H}" class="flex-1" style="height:22px" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg><span class="text-xs font-bold whitespace-nowrap">${d >= 0 ? '+' : ''}${d} this week</span></div>`;
       };
       const stat = (label, n, sub, color, p, sitesList, ser) => `
-        <div class="lp-card lp-stat" style="--c:${color}" onmouseenter="lpHover(this, true)" onmouseleave="lpHover(this, false)">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${label}</div>
+        <div class="lp-card lp-stat" style="--c:${color}">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-500">${label}</div>
           <div class="flex items-end justify-between mt-1">
             <div class="text-4xl font-extrabold leading-none" style="color:${color}" data-count="${n}">0</div>
             <div class="text-xs font-bold px-2 py-0.5 rounded-full" style="background:${color}1a;color:${color}">${p}%</div>
           </div>
           <div class="lp-bar slim mt-3"><div class="lp-grow" style="width:${p}%;background:${color}"></div></div>
-          <div class="text-[11px] text-slate-500 mt-1.5">${sub}</div>
+          <div class="text-xs text-slate-500 mt-1.5">${sub}</div>
           <div style="color:${color}">${spark(ser)}</div>
           ${sitesList && sitesList.length ? `<details class="lp-dd mt-2"><summary>Show sites (${sitesList.length})</summary><div class="lp-dd-list">${sitesList.map(x => `<button type="button" onclick="landingGo('${x.id}')">${accEsc(x.siteId)}</button>`).join('')}</div></details>` : ''}
         </div>`;
@@ -1137,10 +1503,10 @@
       const Y = v => padT + (H - padT - padB) * (1 - v / yMax);
       const grid = [0, 1, 2, 3, 4].map(k => {
         const v = yMax / 4 * k, y = Y(v);
-        return `<line x1="${padL}" x2="${W - padR}" y1="${y}" y2="${y}" stroke="#e7e0f3" stroke-dasharray="${k ? '3 5' : '0'}"/><text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#94a3b8">${Math.round(v)}</text>`;
+        return `<line x1="${padL}" x2="${W - padR}" y1="${y}" y2="${y}" stroke="#e7e0f3" stroke-dasharray="${k ? '3 5' : '0'}"/><text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="12" fill="#94a3b8">${Math.round(v)}</text>`;
       }).join('');
       const every = Math.ceil(data.length / 12);
-      const xl = data.map((d, i) => ((i % every === 0 && data.length - 1 - i >= every / 2) || i === data.length - 1) ? `<text x="${X(i)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="#94a3b8">W${d.w}</text>` : '').join('');
+      const xl = data.map((d, i) => ((i % every === 0 && data.length - 1 - i >= every / 2) || i === data.length - 1) ? `<text x="${X(i)}" y="${H - 10}" text-anchor="middle" font-size="12" fill="#94a3b8">W${d.w}</text>` : '').join('');
       const lblY = {};
       let prevY = -99;
       seriesDef.map(s => ({ k: s.key, y: Y(data[data.length - 1][s.key]) })).sort((a, b) => a.y - b.y).forEach(o => { prevY = Math.max(o.y, prevY + 22); lblY[o.k] = prevY; });
@@ -1150,7 +1516,7 @@
         const area = si === 0 ? `<path d="M${pts.join(' L')} L${lx},${Y(0)} L${X(0)},${Y(0)} Z" fill="url(#lpArea)" opacity=".9"/>` : '';
         return `${area}<path class="lp-line" d="M${pts.join(' L')}" fill="none" stroke="${s.color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="0" style="animation-delay:${si * .18}s"/>
           <circle cx="${lx}" cy="${ly}" r="5" fill="#fff" stroke="${s.color}" stroke-width="3"/>
-          <g transform="translate(${lx + 9},${lblY[s.key]})"><rect x="0" y="-10" rx="5" width="${String(last).length * 8 + 12}" height="20" fill="${s.color}"/><text x="${(String(last).length * 8 + 12) / 2}" y="4" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${last}</text></g>`;
+          <g transform="translate(${lx + 9},${lblY[s.key]})"><rect x="0" y="-10" rx="5" width="${String(last).length * 8 + 12}" height="20" fill="${s.color}"/><text x="${(String(last).length * 8 + 12) / 2}" y="4" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${last}</text></g>`;
       }).join('');
       window.__lpChart = { W, padL, step, data, series: seriesDef };
       const chartLegend = seriesDef.map(s => `<span class="lp-chip"><i style="background:${s.color}"></i>${s.name}</span>`).join('');
@@ -1165,140 +1531,200 @@
         </div>`;
 
 
-      /* ---------- Delay by stage: total sites vs delayed sites (2 charts + cards) ---------- */
-      const todayTs = parseDateUTC(todayISO());
-      const ev2 = { s1: [], s2: [] };
-      const d1 = [], d2 = [];
-      rows.forEach(r => {
-        if (r.m.stage1Delay > 0) {
-          d1.push(r.m.stage1Delay);
-          const t = parseDateUTC(r.site.startDate); ev2.s1.push(t !== null ? t : todayTs);
-        }
-        if (r.m.stage2Delay > 0) {
-          d2.push(r.m.stage2Delay);
-          const t = parseDateUTC(r.site.finishDate); ev2.s2.push(t !== null ? t : todayTs);
-        }
-      });
-      window.__lpDelay = {};
-      const mkDelayChart = (n, evKey, name, color, dash) => {
-        const ser = [
-          { key: 'total', name: 'Total sites', color: '#7c3aed', dash: '' },
-          { key: 'delayed', name, color, dash }
-        ];
-        const dat = [];
-        for (let i = from; i < nWeeks; i++) {
-          const limit = minTs + (i + 1) * WK;
-          dat.push({ w: i + 1, date: new Date(minTs + i * WK).toISOString().slice(0, 10), total: ev.cga.filter(t => t < limit).length, delayed: ev2[evKey].filter(t => t < limit).length });
-        }
-        const lbl = {};
-        let prev = -99;
-        ser.map(x => ({ k: x.key, y: Y(dat[dat.length - 1][x.key]) })).sort((p, q) => p.y - q.y).forEach(o => { prev = Math.max(o.y, prev + 22); lbl[o.k] = prev; });
-        const lns = ser.map(x => {
-          const pts = dat.map((d, i) => `${X(i).toFixed(1)},${Y(d[x.key]).toFixed(1)}`);
-          const last = dat[dat.length - 1][x.key], lx = X(dat.length - 1), ly = Y(last);
-          return `<path d="M${pts.join(' L')}" fill="none" stroke="${x.color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" ${x.dash ? `stroke-dasharray="${x.dash}"` : ''}/>
-            <circle cx="${lx}" cy="${ly}" r="5" fill="#fff" stroke="${x.color}" stroke-width="3"/>
-            <g transform="translate(${lx + 9},${lbl[x.key]})"><rect x="0" y="-10" rx="5" width="${String(last).length * 8 + 12}" height="20" fill="${x.color}"/><text x="${(String(last).length * 8 + 12) / 2}" y="4" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${last}</text></g>`;
-        }).join('');
-        window.__lpDelay[n] = { W, padL, step, data: dat, series: ser };
-        return {
-          legend: ser.map(x => `<span class="lp-chip"><i style="background:${x.color}"></i>${x.name}</span>`).join(''),
-          chart: `<div class="relative">
-            <div id="lpTipD${n}" class="lp-tip" style="display:none"></div>
-            <svg viewBox="0 0 ${W} ${H}" class="w-full" onmousemove="lpDelayMove(event, ${n})" onmouseleave="lpDelayLeave(event, ${n})">
-              ${grid}${xl}${lns}
-              <line class="lp-cross" x1="0" x2="0" y1="${padT}" y2="${H - padB}" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="4 4" style="opacity:0"/>
-            </svg></div>`
-        };
-      };
-      const dc1 = mkDelayChart(1, 's1', 'Stage 1 delayed (CGA to Start)', '#f59e0b', '');
-      const dc2 = mkDelayChart(2, 's2', 'Stage 2 delayed (Start to Finish)', '#dc2626', '9 6');
-      const avgOf = a => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : 0;
-      const maxOf = a => a.length ? Math.max(...a) : 0;
-      const stageCard = (label, color, n, list, reached) => {
-        const pctAll = total ? Math.round(n / total * 100) : 0;
-        const extra = reached ? `<div class="text-[11px] text-slate-500 mt-1">${reached.n ? Math.round(n / reached.n * 100) : 0}% of the ${reached.n} sites that ${reached.what}</div>` : '';
-        return `
-        <div class="lp-card p-4" style="border-top:4px solid ${color}">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${label}</div>
-          <div class="flex items-baseline gap-2 mt-1"><span class="text-3xl font-extrabold" style="color:${color}"><span data-count="${n}">0</span></span><span class="text-lg font-extrabold" style="color:${color}">${pctAll}%</span><span class="text-xs text-slate-500">of ${total} sites delayed</span></div>
-          ${extra}
-          <div class="grid grid-cols-2 gap-2 mt-3 text-center">
-            <div class="lp-pill"><b>${avgOf(list)}d</b><span>Average delay</span></div>
-            <div class="lp-pill"><b>${maxOf(list)}d</b><span>Longest delay</span></div>
+      /* ---------- Rollout cards ---------- */
+      const everStarted = rows.filter(r => r.site.startDate);
+      const active = everStarted.filter(r => !r.site.finishDate);
+      const onHold = active.filter(r => r.m.status === 'STOPPED');
+      const notBegun = rows.filter(r => !r.site.startDate && !r.site.finishDate);
+      const justified = notBegun.filter(r => r.m.activeStop && r.m.activeStop.type === 'JUSTIFIED');
+      const done = rows.filter(r => r.site.finishDate);
+      const accDone = done.filter(r => acceptanceInfo(r.site).accepted);
+      const share = (n, d) => d ? Math.round(n / d * 100) : 0;
+      const splitBar = (parts, base) => `<div class="lp-split">${parts.filter(p => p[1]).map(p => `<div class="lp-grow" style="width:${base ? p[1] / base * 100 : 0}%;background:${p[2]}"></div>`).join('')}</div>
+        <div class="flex flex-wrap gap-x-4 gap-y-1 mt-2">${parts.map(p => `<span class="text-xs text-slate-600"><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${p[2]};margin-right:6px"></i>${p[0]} <b class="text-slate-900">${p[1]}</b> (${share(p[1], base)}%)</span>`).join('')}</div>`;
+      const siteDrop = list => list.length ? `<details class="lp-dd mt-2" onmouseenter="lpHover(this, true)" onmouseleave="lpHover(this, false)"><summary onclick="if (matchMedia('(hover: hover)').matches) event.preventDefault()">Show sites (${list.length})</summary><div class="lp-dd-list">${list.map(r => r.site).sort((a, b) => a.siteId.localeCompare(b.siteId)).map(x => `<button type="button" onclick="landingGo('${x.id}')">${accEsc(x.siteId)}</button>`).join('')}</div></details>` : '';
+      const kpi = (label, n, pct, note, color, extra, list, span) => `
+        <div class="lp-card lp-stat p-4 ${span}" style="--c:${color}">
+          <div class="text-sm font-bold text-slate-800">${label}</div>
+          <div class="flex items-baseline gap-2 mt-2"><span class="text-4xl font-extrabold leading-none" style="color:${color}" data-count="${n}">0</span>${pct === null ? '' : `<span class="text-lg font-extrabold" style="color:${color}">${pct}%</span>`}<span class="text-xs text-slate-500">${note}</span></div>
+          ${extra}${siteDrop(list)}
+        </div>`;
+      // top row: CGA hero card + two half-circle gauges
+      const weekStart = addDaysISO(todayISO(), -7);
+      const startedDone = everStarted.filter(r => r.site.finishDate).length;
+      const cgaWeek = rows.filter(r => r.site.cgaDate > weekStart).length;
+      const startedWeek = everStarted.filter(r => r.site.startDate > weekStart).length;
+      const cgaSeries = wkSeries(rows.map(r => r.site.cgaDate));
+      const cgaMax = Math.max(1, ...cgaSeries);
+      const cgaPts = cgaSeries.map((v, k) => `${(k / (cgaSeries.length - 1) * 200).toFixed(1)},${(44 - v / cgaMax * 38).toFixed(1)}`).join(' L');
+      const flow = [['Not started', notBegun.length, '#c4b5fd'], ['In progress', active.length - onHold.length, '#38bdf8'], ['On hold', onHold.length, '#fbbf24'], ['Finished', startedDone, '#fb923c']];
+      const cgaCard = `
+        <div class="lp-card p-5 lg:col-span-4 flex flex-col" style="background:linear-gradient(140deg,#2b1150 0%,#5b2c91 100%);color:#fff;border:0">
+          <div class="flex items-center justify-between"><span class="text-sm font-bold">Total CGA</span><span class="text-xs font-bold px-2.5 py-1 rounded-full" style="background:rgba(255,255,255,.14)">+${cgaWeek} this week</span></div>
+          <div class="flex items-end gap-4 mt-3">
+            <div><div class="font-extrabold leading-none" style="font-size:64px;font-variant-numeric:tabular-nums" data-count="${total}">0</div><div class="text-xs mt-1" style="color:#d8c9f3">sites received</div></div>
+            <svg viewBox="0 0 200 48" preserveAspectRatio="none" class="flex-1" style="height:56px" aria-label="CGA received over the last 12 weeks">
+              <path d="M${cgaPts} L200,48 L0,48 Z" fill="rgba(196,181,253,.18)"/>
+              <path class="lp-line" d="M${cgaPts}" fill="none" stroke="#c4b5fd" stroke-width="2.5" pathLength="1" stroke-dasharray="1" vector-effect="non-scaling-stroke"/>
+            </svg>
+          </div>
+          <div class="mt-auto pt-4">
+            <div class="flex rounded-full overflow-hidden" style="height:10px;background:rgba(255,255,255,.12);gap:2px">${flow.filter(f => f[1]).map(f => `<div class="lp-grow" style="flex:${f[1]};background:${f[2]}"></div>`).join('')}</div>
+            <div class="grid grid-cols-2 gap-x-4 gap-y-1 mt-3">${flow.map(f => `<div class="flex justify-between text-xs" style="color:#e9ddfb"><span><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${f[2]};margin-right:6px"></i>${f[0]}</span><b class="text-white">${f[1]}</b></div>`).join('')}</div>
           </div>
         </div>`;
+      const lineRow = (label, n, base, color) => `
+        <div class="flex items-center gap-3 text-xs mt-2">
+          <span class="text-slate-600 text-left" style="width:88px">${label}</span>
+          <span class="flex-1 rounded-full overflow-hidden" style="height:6px;background:#f1edf9"><span class="lp-grow block h-full" style="width:${base ? n / base * 100 : 0}%;background:${color}"></span></span>
+          <b class="text-slate-900" style="width:22px;text-align:right">${n}</b><span class="text-slate-400" style="width:34px;text-align:right">${share(n, base)}%</span>
+        </div>`;
+      const dial = (id, label, n, pct, from, to, chip, rowsHtml, list) => `
+        <div class="lp-card lp-stat p-5 lg:col-span-4 flex flex-col" style="--c:${to}">
+          <div class="flex items-center justify-between"><span class="text-sm font-bold text-slate-800">${label}</span>${chip}</div>
+          <div class="relative mx-auto mt-2" style="width:100%;max-width:240px">
+            <svg viewBox="0 0 120 68" class="w-full" role="img" aria-label="${label}: ${n} sites, ${pct}% of CGA">
+              <defs><linearGradient id="${id}" x1="0" x2="1"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs>
+              <path d="M10 60 A50 50 0 0 1 110 60" fill="none" stroke="#f1edf9" stroke-width="10" stroke-linecap="round"/>
+              ${pct > 0 ? `<path class="lp-sweep" d="M10 60 A50 50 0 0 1 110 60" fill="none" stroke="url(#${id})" stroke-width="10" stroke-linecap="round" pathLength="100" stroke-dasharray="${pct} 200"/>` : ''}
+            </svg>
+            <div class="absolute left-0 right-0 bottom-0 text-center">
+              <div class="font-extrabold leading-none text-slate-900" style="font-size:36px" data-count="${n}">0</div>
+              <div class="text-xs font-bold mt-1" style="color:${to}">${pct}% of CGA</div>
+            </div>
+          </div>
+          <div class="mt-3 pt-2 border-t border-slate-100">${rowsHtml}</div>
+          <div class="mt-auto">${siteDrop(list)}</div>
+        </div>`;
+      const startedCard = dial('lpG1', 'Started', everStarted.length, share(everStarted.length, total), '#7dd3fc', '#0369a1',
+        `<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-sky-50 text-sky-700">+${startedWeek} this week</span>`,
+        lineRow('In progress', active.length - onHold.length, everStarted.length, '#0ea5e9') + lineRow('On hold', onHold.length, everStarted.length, '#f59e0b') + lineRow('Finished', startedDone, everStarted.length, '#f97316'), everStarted);
+      const notCard = dial('lpG2', 'Not started', notBegun.length, share(notBegun.length, total), '#c4b5fd', '#5b2c91', '',
+        lineRow('Justified', justified.length, notBegun.length, '#7c3aed') + lineRow('Not justified', notBegun.length - justified.length, notBegun.length, '#dc2626'), notBegun);
+      const thisWeek = (n, color) => `<div class="text-xs mt-2 font-bold" style="color:${color}">+${n} this week</div>`;
+      const cwfWeek = done.filter(r => r.site.finishDate > weekStart).length;
+      const accWeek = accDone.filter(r => { const v = accAcceptedVisit(r.site.acceptance); return v && v.date > weekStart; }).length;
+      const barOnly = (p, color) => `<div class="lp-bar slim mt-3"><div class="lp-grow" style="width:${p}%;background:${color}"></div></div>`;
+      const cwfCard = kpi('Civil work finished (CWF)', done.length, share(done.length, everStarted.length), `of ${everStarted.length} started`, C.finished, barOnly(share(done.length, everStarted.length), C.finished) + thisWeek(cwfWeek, C.finished), done, 'lg:col-span-3');
+      const accCard = kpi('Acceptance', accDone.length, share(accDone.length, done.length), `of ${done.length} finished`, C.delivered, barOnly(share(accDone.length, done.length), C.delivered) + thisWeek(accWeek, C.delivered), accDone, 'lg:col-span-3');
+      const pwYes = everStarted.filter(r => r.site.power === 'Connected').length;
+      const pwPct = share(pwYes, everStarted.length);
+      const pwMissing = everStarted.filter(r => r.site.power !== 'Connected');
+      const pwTile = (label, n, color, tint) => `
+        <div class="flex items-center justify-between rounded-xl px-4 py-3" style="background:${tint}">
+          <span class="flex items-center gap-3 text-sm font-bold text-slate-700"><span class="flex items-center justify-center rounded-full text-white" style="width:30px;height:30px;background:${color}">&#9889;</span>${label}</span>
+          <span><b class="text-2xl" style="color:${color}" data-count="${n}">0</b> <span class="text-xs text-slate-500">${share(n, everStarted.length)}%</span></span>
+        </div>`;
+      const pwByType = [['SHARING', 'Sharing'], ['RT', 'RT'], ['GF', 'GF']].map(([t, name]) => {
+        const g = everStarted.filter(r => r.site.type === t), on = g.filter(r => r.site.power === 'Connected').length;
+        return `<div class="flex items-center gap-3 text-xs mt-3"><span class="font-semibold text-slate-700" style="width:56px">${name}</span>
+          <span class="flex-1 rounded-full overflow-hidden" style="height:8px;background:${g.length ? '#fde2e2' : '#f1edf9'}"><span class="lp-grow block h-full" style="width:${g.length ? on / g.length * 100 : 0}%;background:#16a34a"></span></span>
+          <span class="text-slate-500 text-right" style="width:64px"><b class="text-slate-900">${on}</b> of ${g.length}</span></div>`;
+      }).join('');
+      const powerCard = `
+        <div class="lp-card p-5 h-full">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-sm font-bold text-slate-800">Power status</div>
+            <span class="text-xs text-slate-500">${everStarted.length} started sites</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-6 mt-4">
+            <div class="relative mx-auto" style="width:132px;height:132px">
+              <svg viewBox="0 0 100 100" class="w-full h-full" style="transform:rotate(-90deg)" role="img" aria-label="${pwPct}% of started sites have power">
+                <circle cx="50" cy="50" r="42" fill="none" stroke="${everStarted.length ? '#fde2e2' : '#f1edf9'}" stroke-width="10"/>
+                ${pwPct ? `<circle class="lp-sweep" cx="50" cy="50" r="42" fill="none" stroke="#16a34a" stroke-width="10" stroke-linecap="round" pathLength="100" stroke-dasharray="${pwPct} 200"/>` : ''}
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center"><span class="text-2xl font-extrabold text-slate-900">${pwPct}%</span><span class="text-xs text-slate-500">powered</span></div>
+            </div>
+            <div class="flex-1 space-y-2" style="min-width:220px">
+              ${pwTile('Connected', pwYes, '#16a34a', '#effaf3')}
+              ${pwTile('Not connected', everStarted.length - pwYes, '#dc2626', '#fef2f2')}
+              ${siteDrop(pwMissing)}
+            </div>
+            <div class="flex-1" style="min-width:220px"><div class="text-xs font-bold text-slate-500">Connected by site type</div>${pwByType}</div>
+          </div>
+        </div>`;
+
+      /* ---------- Summary line + funnel view ---------- */
+      const lateOpen = rows.filter(r => !r.site.finishDate && r.m.totalDelay > 0).length;
+      const awaitingAcc = done.length - accDone.length;
+      const lpPlural = (n, w) => `<b>${n}</b> ${w}${n === 1 ? '' : 's'}`;
+      const accOn = r => { const v = accAcceptedVisit(r.site.acceptance); return v ? v.date : null; };
+      const weekTiles = [['CGA received', cgaWeek, '#c4b5fd'], ['Started', startedWeek, '#7dd3fc'], ['Finished', cwfWeek, '#fdba74'], ['Accepted', accWeek, '#86efac']];
+      const waitingList = done.filter(r => !acceptanceInfo(r.site).accepted);
+      const soonList = rows.filter(r => !r.site.finishDate && r.m.slaTarget - r.m.totalNet >= 0 && r.m.slaTarget - r.m.totalNet <= 7);
+      lpBriefData = { total, scope: lpType === 'ALL' ? 'All sites' : lpType, tiles: weekTiles, waiting: waitingList.map(r => r.site), soon: soonList.map(r => r.site), late: rows.filter(r => !r.site.finishDate && r.m.totalDelay > 0).map(r => r.site) };
+      setTimeout(lpMaybeBrief, 800);
+      const lpStages = [
+        ['CGA', total, C.cga, notBegun, 'not started'],
+        ['Started', everStarted.length, C.started, active, 'still open'],
+        ['Finished (CWF)', done.length, C.finished, done.filter(r => !acceptanceInfo(r.site).accepted), 'awaiting acceptance'],
+        ['Accepted', accDone.length, C.delivered, [], '']
+      ];
+      const funnelCard = `
+        <div class="lp-card p-5 lg:col-span-12">
+          <div class="text-sm font-bold text-slate-800 mb-1">Rollout funnel</div>
+          <div class="lp-frow lp-fhead"><span>Stage</span><span>Share of all CGA sites</span><span>Sites</span><span>Passed from previous</span><span>Still waiting</span></div>
+          ${lpStages.map(([name, n, color, stuck, what], i) => `
+            <div class="lp-frow">
+              <span class="flex items-center gap-2 text-sm font-bold text-slate-800"><i style="width:10px;height:10px;border-radius:3px;background:${color}"></i>${name}</span>
+              <span class="flex justify-center rounded-lg" style="height:34px;background:#f7f5fc"><span class="lp-grow flex items-center justify-center rounded-lg text-xs font-bold text-white h-full" style="transform-origin:center;width:${total ? Math.max(n ? 8 : 0, n / total * 100) : 0}%;background:${color}">${n ? share(n, total) + '%' : ''}</span></span>
+              <b class="text-2xl" style="color:${color}" data-count="${n}">0</b>
+              <span>${i ? `<b class="text-sm text-slate-900">${share(n, lpStages[i - 1][1])}%</b> <span class="text-xs text-slate-500">of ${lpStages[i - 1][0]}</span>` : '<span class="text-xs text-slate-400">Starting point</span>'}</span>
+              <span>${what ? `<span class="text-xs text-slate-600"><b class="text-slate-900">${stuck.length}</b> ${what}</span>${siteDrop(stuck)}` : '<span class="text-xs font-bold" style="color:#16a34a">Complete</span>'}</span>
+            </div>`).join('')}
+        </div>`;
+
+      /* ---------- Delay cards ---------- */
+      const delayCard = (title, base, list, baseName) => {
+        const late = list.length, avg = late ? Math.round(list.reduce((a, b) => a + b, 0) / late) : 0;
+        return `<div class="lp-card p-5">
+          <div class="text-sm font-bold text-slate-800">${title}</div>
+          <div class="flex items-baseline gap-2 mt-2"><span class="text-4xl font-extrabold leading-none" style="color:#dc2626">${share(late, base)}%</span><span class="text-xs text-slate-500">delayed, of ${base} ${baseName}</span></div>
+          ${splitBar([['On time', base - late, '#16a34a'], ['Delayed', late, '#dc2626']], base)}
+          <div class="text-xs text-slate-500 mt-2">Average delay of delayed sites: <b class="text-slate-800">${avg}d</b></div>
+        </div>`;
       };
-      const stage1Card = stageCard('Stage 1 - CGA to Start', '#f59e0b', d1.length, d1, null);
-      const stage2Card = stageCard('Stage 2 - Start to Finish', '#dc2626', d2.length, d2, { n: rows.filter(r => r.site.startDate).length, what: 'started' });
+      const delayCards = delayCard('Stage 1 delay (CGA to Start)', total, rows.filter(r => r.m.stage1Delay > 0).map(r => r.m.stage1Delay), 'CGA sites') +
+        delayCard('Stage 2 delay (Start to Finish)', everStarted.length, everStarted.filter(r => r.m.stage2Delay > 0).map(r => r.m.stage2Delay), 'started sites') +
+        delayCard('Total delay against site SLA', total, rows.filter(r => r.m.totalDelay > 0).map(r => r.m.totalDelay), 'CGA sites');
 
-
-      /* ---------- Performance by site type (radar + table) ---------- */
+      /* ---------- Performance by site type / category (radar + table) ---------- */
       const monthRows = lpMonth === 'ALL' ? allRows : allRows.filter(r => String(r.site.cgaDate || '').slice(0, 7) === lpMonth);
       const radarAxes = ['On time', 'Started', 'Finished', 'Accepted', 'PAC'];
-      const radarTypes = [
-        { t: 'SHARING', name: 'Sharing', color: '#7c3aed', dash: '' },
-        { t: 'RT', name: 'RT', color: '#0d9488', dash: '9 6' },
-        { t: 'GF', name: 'GF', color: '#d97706', dash: '2 5' }
-      ];
-      const pcOf = (n, d) => d ? Math.round(n / d * 100) : 0;
-      radarTypes.forEach(x => {
-        const rs = monthRows.filter(r => r.site.type === x.t);
-        const fin = rs.filter(r => r.site.finishDate);
-        const acc = fin.filter(r => acceptanceInfo(r.site).accepted);
-        const pacN = acc.filter(r => r.site.acceptance && r.site.acceptance.pacDate).length;
-        const began = rs.filter(r => r.site.startDate);   // On time is judged only on sites that actually started
-        x.n = rs.length;
-        x.cells = [[began.filter(r => r.m.totalDelay <= 0).length, began.length], [began.length, rs.length], [fin.length, rs.length], [acc.length, fin.length], [pacN, acc.length]];
-        x.vals = x.cells.map(c => pcOf(c[0], c[1]));
-      });
-      const rcx = 130, rcy = 112, rR = 76;
-      const rpt = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; return [rcx + rR * v / 100 * Math.cos(a), rcy + rR * v / 100 * Math.sin(a)]; };
+      const rpt = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; return [130 + 76 * v / 100 * Math.cos(a), 112 + 76 * v / 100 * Math.sin(a)]; };
       const rpoly = v => v.map((q, i) => rpt(i, q).map(n => n.toFixed(1)).join(',')).join(' ');
-      const radarRings = [25, 50, 75, 100].map(r => `<polygon points="${rpoly([r, r, r, r, r])}" fill="none" stroke="#e2dbf0" stroke-width="1"/>`).join('');
-      const radarSpokes = radarAxes.map((_, i) => { const p = rpt(i, 100); return `<line x1="${rcx}" y1="${rcy}" x2="${p[0].toFixed(1)}" y2="${p[1].toFixed(1)}" stroke="#e2dbf0" stroke-width="1"/>`; }).join('');
-      const radarLabels = radarAxes.map((a, i) => {
-        const p = rpt(i, 100), mid = Math.abs(p[0] - rcx) < 5, anchor = mid ? 'middle' : (p[0] > rcx ? 'start' : 'end');
-        const dx = mid ? 0 : (p[0] > rcx ? 8 : -8), dy = p[1] < rcy - 10 ? -8 : (p[1] > rcy + 10 ? 16 : 4);
-        return `<text x="${(p[0] + dx).toFixed(1)}" y="${(p[1] + dy).toFixed(1)}" text-anchor="${anchor}" font-size="12" font-weight="600" fill="#64748b">${a}</text>`;
-      }).join('');
-      const radarShapes = radarTypes.filter(x => x.n > 0).map(x => `
-        <polygon points="${rpoly(x.vals)}" fill="${x.color}" fill-opacity=".12" stroke="${x.color}" stroke-width="2.5" stroke-linejoin="round" ${x.dash ? `stroke-dasharray="${x.dash}"` : ''}/>
-        ${x.vals.map((v, i) => { const p = rpt(i, v); return `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4" fill="${x.color}" stroke="#fff" stroke-width="1.5"><title>${x.name} - ${radarAxes[i]}: ${v}% (${x.cells[i][0]} of ${x.cells[i][1]})</title></circle>`; }).join('')}`).join('');
-      const radarLegend = radarTypes.map(x => `<span class="lp-lg"><b style="border-color:${x.color};border-top-style:${x.dash === '' ? 'solid' : (x.dash === '2 5' ? 'dotted' : 'dashed')}"></b>${x.name} (${x.n})</span>`).join('');
-      const radarHtml = radarTypes.some(x => x.n > 0)
-        ? `<svg viewBox="0 0 260 214" class="w-full" style="max-height:340px" role="img" aria-label="Radar of on-time, started, finished, accepted and PAC percentages per site type">${radarRings}${radarSpokes}${radarShapes}${radarLabels}</svg>`
-        : '<div class="text-sm text-slate-400 text-center py-16">No sites to compare yet.</div>';
-      const heat = (v, has) => has ? `background:rgba(91,44,145,${(.08 + .62 * v / 100).toFixed(2)});color:${v > 55 ? '#fff' : '#1e293b'}` : 'color:#94a3b8';
-      const typeTable = radarTypes.map(x => `<tr><td class="font-bold text-slate-800 py-2 pr-2" style="white-space:nowrap"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${x.color};margin-right:8px"></i>${x.name} <span class="text-slate-400 font-medium">(${x.n})</span></td>${x.cells.map((c, i) => `<td class="text-center" style="padding:8px 6px;${heat(x.vals[i], c[1] > 0)}"><div class="font-extrabold">${c[1] ? x.vals[i] + '%' : '-'}</div><div class="text-[10px] opacity-70">${c[0]}/${c[1]}</div></td>`).join('')}</tr>`).join('');
+      const radarBase = [25, 50, 75, 100].map(r => `<polygon points="${rpoly([r, r, r, r, r])}" fill="none" stroke="#e2dbf0"/>`).join('') +
+        radarAxes.map((a, i) => { const p = rpt(i, 100), mid = Math.abs(p[0] - 130) < 5, right = p[0] > 130; return `<line x1="130" y1="112" x2="${p[0]}" y2="${p[1]}" stroke="#e2dbf0"/><text x="${p[0] + (mid ? 0 : right ? 8 : -8)}" y="${p[1] + (p[1] < 102 ? -8 : p[1] > 122 ? 16 : 4)}" text-anchor="${mid ? 'middle' : right ? 'start' : 'end'}" font-size="12" font-weight="600" fill="#64748b">${a}</text>`; }).join('');
+      const perfBlock = (title, groups, note) => {
+        groups.forEach(x => {
+          const began = x.rs.filter(r => r.site.startDate), fin = x.rs.filter(r => r.site.finishDate);
+          const acc = fin.filter(r => acceptanceInfo(r.site).accepted);
+          x.n = x.rs.length;
+          x.cells = [[began.filter(r => r.m.totalDelay <= 0).length, began.length], [began.length, x.n], [fin.length, x.n], [acc.length, fin.length], [acc.filter(r => r.site.acceptance && r.site.acceptance.pacDate).length, acc.length]];
+          x.vals = x.cells.map(c => share(c[0], c[1]));
+        });
+        const shapes = groups.filter(x => x.n).map(x => `<polygon points="${rpoly(x.vals)}" fill="${x.color}" fill-opacity=".12" stroke="${x.color}" stroke-width="2.5" stroke-dasharray="${x.dash}"/>${x.vals.map((v, i) => { const p = rpt(i, v); return `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="${x.color}" stroke="#fff"><title>${x.name} - ${radarAxes[i]}: ${v}% (${x.cells[i][0]} of ${x.cells[i][1]})</title></circle>`; }).join('')}`).join('');
+        const legend = groups.map(x => `<span class="lp-lg"><b style="border-color:${x.color};border-top-style:${x.dash === '' ? 'solid' : x.dash === '2 5' ? 'dotted' : 'dashed'}"></b>${x.name} (${x.n})</span>`).join('');
+        const table = groups.map(x => `<tr><td class="font-bold text-slate-800 py-2 pr-2" style="white-space:nowrap"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${x.color};margin-right:8px"></i>${x.name} <span class="text-slate-400 font-medium">(${x.n})</span></td>${x.cells.map((c, i) => `<td class="text-center" style="padding:8px 6px;${c[1] ? `background:rgba(91,44,145,${(.08 + .62 * x.vals[i] / 100).toFixed(2)});color:${x.vals[i] > 55 ? '#fff' : '#1e293b'}` : 'color:#94a3b8'}"><div class="font-extrabold">${c[1] ? x.vals[i] + '%' : '-'}</div><div class="text-xs opacity-70">${c[0]}/${c[1]}</div></td>`).join('')}</tr>`).join('');
+        return `<div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <div class="lp-card p-5 lg:col-span-5"><div class="text-sm font-bold text-slate-800 mb-2">${title}</div>
+            ${groups.some(x => x.n) ? `<svg viewBox="0 0 260 214" class="w-full" style="max-height:340px" role="img" aria-label="Radar ${title}">${radarBase}${shapes}</svg>` : '<div class="text-sm text-slate-400 text-center py-16">No sites to compare yet.</div>'}
+            <div class="flex flex-wrap justify-center gap-4 mt-1">${legend}</div></div>
+          <div class="lp-card p-5 lg:col-span-7"><div class="text-sm font-bold text-slate-800 mb-3">The numbers behind the radar</div>
+            <div style="overflow-x:auto"><table class="w-full text-xs"><thead><tr class="text-slate-500"><th class="text-left py-1">Group</th>${radarAxes.map(a => `<th>${a}</th>`).join('')}</tr></thead><tbody>${table}</tbody></table></div>
+            <div class="text-xs text-slate-500 mt-3">${note}</div></div>
+        </div>`;
+      };
+      const radarTypes = [['SHARING', 'Sharing', '#7c3aed', ''], ['RT', 'RT', '#0d9488', '9 6'], ['GF', 'GF', '#d97706', '2 5']].map(([t, name, color, dash]) => ({ t, name, color, dash, rs: monthRows.filter(r => r.site.type === t) }));
+      const catOf = r => String(r.site.category || '').trim().toLowerCase();
+      const cats = [['Inbound', '#7c3aed', ''], ['List of 700', '#0d9488', '9 6'], ['Others', '#d97706', '2 5']].map(([name, color, dash]) => ({ name, color, dash, rs: monthRows.filter(r => catOf(r) === name.toLowerCase()) }));
+      const catUnset = monthRows.length - cats.reduce((a, c) => a + c.rs.length, 0);
+      const perfNote = "Started and Finished are % of the group's sites. On time is % of started sites within SLA. Accepted is % of finished. PAC is % of accepted.";
+      const typePerf = perfBlock('Performance by site type', radarTypes, perfNote);
+      const catPerf = perfBlock('Performance by site category', cats, perfNote + (catUnset ? ` <b>${catUnset} sites have no category set</b> and are not compared.` : ''));
 
-
-
-      /* ---------- Power connection ---------- */
-      const pwOn = rows.filter(r => r.site.power === 'Connected');
-      const pwOff = rows.filter(r => r.site.power === 'Not connected');
-      const pwUnset = rows.length - pwOn.length - pwOff.length;
-      const pwW = n => rows.length ? (n / rows.length * 100).toFixed(1) : 0;
-      const pwPct = n => rows.length ? Math.round(n / rows.length * 100) : 0;
-      const pwList = pwOff.slice().sort((a, b) => a.site.siteId.localeCompare(b.site.siteId)).slice(0, 6).map(r => `
-        <button type="button" onclick="landingGo('${r.site.id}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100">${accEsc(r.site.siteId)}</button>`).join('');
-      const powerCard = `
-            <div class="lp-card p-5">
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <div class="text-sm font-bold text-slate-800">Power connection</div>
-                <span class="lp-chip"><b>${pwOn.length}</b> of ${rows.length} connected</span>
-              </div>
-              <div class="flex rounded-md overflow-hidden" style="height:14px;background:#e2e8f0">
-                <div title="Connected" style="width:${pwW(pwOn.length)}%;background:#16a34a"></div>
-                <div title="Not connected" style="width:${pwW(pwOff.length)}%;background:#dc2626"></div>
-              </div>
-              <div class="grid grid-cols-3 gap-2 mt-3 text-center">
-                <div class="lp-pill"><b style="color:#16a34a">${pwOn.length}</b><span>Connected &middot; ${pwPct(pwOn.length)}%</span></div>
-                <div class="lp-pill"><b style="color:#dc2626">${pwOff.length}</b><span>Not connected &middot; ${pwPct(pwOff.length)}%</span></div>
-                <div class="lp-pill"><b style="color:#64748b">${pwUnset}</b><span>Not set</span></div>
-              </div>
-              ${pwList ? `<div class="text-[11px] text-slate-500 mt-3 mb-1.5">Not connected${pwOff.length > 6 ? ' (first 6)' : ''}</div><div class="flex flex-wrap gap-1.5">${pwList}</div>` : ''}
-            </div>`;
+      /* "+N more" opens the rest of a list */
+      const moreList = (items, first) => items.slice(0, first).join('') + (items.length > first ? `<details class="lp-more"><summary>+ ${items.length - first} more (show all)</summary>${items.slice(first).join('')}</details>` : '');
 
       /* ---------- At risk: not started yet, but the SLA clock is already running ---------- */
       const riskList = rows.filter(r => !r.site.startDate && !r.site.finishDate)
@@ -1307,19 +1733,19 @@
         .sort((a, b) => a.left - b.left);
       const riskPassed = riskList.filter(x => x.left < 0).length;
       const riskColor = left => left < 0 ? '#dc2626' : left <= 5 ? '#f59e0b' : '#7c3aed';
-      const riskItems = riskList.slice(0, 8).map(x => `
+      const riskItems = moreList(riskList.map(x => `
         <button type="button" onclick="landingGo('${x.r.site.id}')" class="w-full text-left py-2 border-b border-slate-100 hover:bg-slate-50">
           <div class="flex justify-between text-xs"><span class="font-bold text-slate-800">${accEsc(x.r.site.siteId)} <span class="text-slate-400 font-medium">${(radarTypes.find(t => t.t === x.r.site.type) || { name: x.r.site.type }).name}</span></span>
             <span class="font-semibold" style="color:${riskColor(x.left)}">${x.left < 0 ? 'SLA passed by ' + (-x.left) + 'd' : x.left + 'd left'}</span></div>
           <div class="mt-1" style="height:6px;background:#f1edf7;border-radius:4px"><div style="width:${Math.min(100, Math.round(x.used * 100))}%;height:100%;background:${riskColor(x.left)};border-radius:4px"></div></div>
-        </button>`).join('') + (riskList.length > 8 ? `<div class="text-[11px] text-slate-400 text-center pt-2">+ ${riskList.length - 8} more</div>` : '');
+        </button>`), 8);
       const riskCard = `
             <div class="lp-card p-5">
               <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
                 <div class="text-sm font-bold text-slate-800">At risk &mdash; not started yet</div>
                 <span class="lp-chip"><b>${riskList.length}</b> sites${riskPassed ? ` &bull; <b style="color:#dc2626">${riskPassed}</b> past SLA` : ''}</span>
               </div>
-              <div class="text-[11px] text-slate-500 mb-2">Sites that have not started and have already used half or more of their SLA time (from the CGA date).</div>
+              <div class="text-xs text-slate-500 mb-2">Sites that have not started and have already used half or more of their SLA time (from the CGA date).</div>
               ${riskItems || '<div class="text-xs text-slate-400 text-center py-6">No unstarted site is close to its SLA.</div>'}
             </div>`;
 
@@ -1340,7 +1766,7 @@
         const o = byType[t];
         const n = keys.reduce((a, [k]) => a + o[k], 0);
         const bar = n
-          ? keys.filter(([k]) => o[k] > 0).map(([k, col]) => `<div style="width:${o[k] / n * 100}%;background:${col}" class="flex items-center justify-center text-[10px] font-bold text-white">${o[k]}</div>`).join('')
+          ? keys.filter(([k]) => o[k] > 0).map(([k, col]) => `<div style="width:${o[k] / n * 100}%;background:${col}" class="flex items-center justify-center text-xs font-bold text-white">${o[k]}</div>`).join('')
           : '';
         return `
         <div>
@@ -1384,13 +1810,13 @@
         }
       });
       attn.sort((a, b) => b.sev - a.sev);
-      const attnHtml = attn.length ? attn.slice(0, 6).map(x => `
+      const attnHtml = attn.length ? moreList(attn.map(x => `
         <button type="button" class="lp-act" onclick="landingGo('${x.site.id}')">
-          <div class="flex items-center justify-between text-[11px]">
+          <div class="flex items-center justify-between text-xs">
             <span class="font-bold text-slate-800">${accEsc(x.site.siteId)} <em>${x.tag}</em></span>
             <span class="font-semibold" style="color:${x.red ? C.red : C.stopped}">${x.text}</span>
           </div>
-        </button>`).join('') + (attn.length > 6 ? `<div class="text-[11px] text-slate-400 text-center pt-1">+ ${attn.length - 6} more</div>` : '')
+        </button>`), 6)
         : '<div class="text-xs text-slate-400 text-center py-10">Nothing needs attention right now.</div>';
 
       const ageB = ['0-7d', '8-14d', '15-30d', '30d+'];
@@ -1402,9 +1828,9 @@
         ['Waiting acceptance', rows.filter(r => landingState(r.site, r.m) === 'finished').map(r => diffDays(r.site.finishDate, today))]
       ].map(([label, ages]) => {
         const b = [0, 0, 0, 0]; ages.forEach(a => b[bucket(Math.max(0, a || 0))]++);
-        const segs = b.map((v, i) => v ? `<div title="${ageB[i]}: ${v}" style="flex:${v};background:${ageShade[i]};color:${i < 2 ? '#3d1d63' : '#fff'}" class="text-[10px] font-bold text-center py-1">${v}</div>` : '').join('');
-        return `<div class="mb-3"><div class="flex justify-between text-[11px] mb-1"><span class="font-semibold text-slate-700">${label}</span><b class="text-slate-500">${ages.length}</b></div>
-          <div class="flex rounded-md overflow-hidden" style="min-height:24px;background:#f1edf7">${segs || '<div class="text-[10px] text-slate-400 px-2 py-1">none</div>'}</div></div>`;
+        const segs = b.map((v, i) => v ? `<div title="${ageB[i]}: ${v}" style="flex:${v};background:${ageShade[i]};color:${i < 2 ? '#3d1d63' : '#fff'}" class="text-xs font-bold text-center py-1">${v}</div>` : '').join('');
+        return `<div class="mb-3"><div class="flex justify-between text-xs mb-1"><span class="font-semibold text-slate-700">${label}</span><b class="text-slate-500">${ages.length}</b></div>
+          <div class="flex rounded-md overflow-hidden" style="min-height:24px;background:#f1edf7">${segs || '<div class="text-xs text-slate-400 px-2 py-1">none</div>'}</div></div>`;
       }).join('');
       const ageLegend = ageB.map((l, i) => `<span class="flex items-center gap-1"><i style="width:9px;height:9px;border-radius:2px;background:${ageShade[i]};display:inline-block"></i>${l}</span>`).join('');
 
@@ -1432,17 +1858,17 @@
       });
       const cycleMax = Math.max(1, ...cycleRows.map(c => Math.max(c.all || 0, c.recent || 0)));
       const cycleHtml = cycleRows.map(c => {
-        if (c.all === null) return `<div class="mb-3"><div class="text-[11px] font-semibold text-slate-700">${c.label}</div><div class="text-[11px] text-slate-400">No finished sites yet</div></div>`;
+        if (c.all === null) return `<div class="mb-3"><div class="text-xs font-semibold text-slate-700">${c.label}</div><div class="text-xs text-slate-400">No finished sites yet</div></div>`;
         const diff = c.recent === null ? null : c.recent - c.all;
         const worse = diff !== null && diff > 0;
         return `<div class="mb-3">
-          <div class="flex items-baseline justify-between text-[11px] mb-1"><span class="font-semibold text-slate-700">${c.label}</span>
+          <div class="flex items-baseline justify-between text-xs mb-1"><span class="font-semibold text-slate-700">${c.label}</span>
             <span><b class="text-slate-800 text-sm">${c.recent === null ? c.all : c.recent}d</b> <span class="text-slate-400">${c.recent === null ? 'avg' : 'last 30d'}</span>${diff === null || diff === 0 ? '' : ` <b style="color:${worse ? C.stopped : '#475569'}">${worse ? '&#9650;' : '&#9660;'}${Math.abs(diff)}d</b>`}</span></div>
           <div class="relative" style="height:10px;background:#f1edf7;border-radius:6px">
             <div style="width:${Math.round((c.recent === null ? c.all : c.recent) / cycleMax * 100)}%;height:100%;background:#7c3aed;border-radius:6px"></div>
             <div title="All-time average ${c.all}d" style="position:absolute;top:-3px;bottom:-3px;width:2px;background:#1f0d38;left:${Math.round(c.all / cycleMax * 100)}%"></div>
           </div>
-          <div class="text-[10px] text-slate-400 mt-0.5">all-time avg ${c.all}d &bull; ${c.n} site${c.n === 1 ? '' : 's'}</div></div>`;
+          <div class="text-xs text-slate-400 mt-0.5">all-time avg ${c.all}d &bull; ${c.n} site${c.n === 1 ? '' : 's'}</div></div>`;
       }).join('');
 
       /* ---------- Cash pipeline: accepted -> PAC -> invoice ---------- */
@@ -1456,9 +1882,9 @@
         const o = list.length ? oldest(list, from) : null;
         const w = of ? Math.round(n / of * 100) : 0;
         return `<div class="mb-3">
-          <div class="flex justify-between text-[11px] mb-1"><span class="font-semibold text-slate-700">${label}</span><b class="text-slate-800">${n}<span class="text-slate-400 font-medium"> / ${of}</span></b></div>
+          <div class="flex justify-between text-xs mb-1"><span class="font-semibold text-slate-700">${label}</span><b class="text-slate-800">${n}<span class="text-slate-400 font-medium"> / ${of}</span></b></div>
           <div class="lp-bar slim"><div class="lp-grow" style="width:${w}%;background:#14b8a6"></div></div>
-          ${o ? `<button type="button" class="text-[10px] mt-1 text-slate-500 hover:text-slate-800" onclick="landingGo('${o.r.site.id}')">${list.length} waiting &bull; oldest ${accEsc(o.r.site.siteId)} (${o.d}d)</button>` : `<div class="text-[10px] mt-1 text-slate-400">${of ? 'Nothing waiting' : '&nbsp;'}</div>`}</div>`;
+          ${o ? `<button type="button" class="text-xs mt-1 text-slate-500 hover:text-slate-800" onclick="landingGo('${o.r.site.id}')">${list.length} waiting &bull; oldest ${accEsc(o.r.site.siteId)} (${o.d}d)</button>` : `<div class="text-xs mt-1 text-slate-400">${of ? 'Nothing waiting' : '&nbsp;'}</div>`}</div>`;
       };
       const cashHtml = accSites.length
         ? cashRow('Accepted &rarr; PAC issued', pacDone.length, accSites.length, needPac, s => accDateOf(s)) +
@@ -1468,12 +1894,12 @@
       /* ---------- Bullet graphs (Stephen Few) ---------- */
       const TARGETS = { sla: 95, acceptance: 90 };   // change these two numbers to your own targets
       const bullet = (label, v, target, sub) => `<div class="mb-4">
-        <div class="flex justify-between text-[11px] mb-1"><span class="font-semibold text-slate-700">${label}</span><b class="text-slate-800">${v}%</b></div>
+        <div class="flex justify-between text-xs mb-1"><span class="font-semibold text-slate-700">${label}</span><b class="text-slate-800">${v}%</b></div>
         <div class="relative" style="height:18px;border-radius:4px;overflow:hidden;background:linear-gradient(90deg,#ddd5ea 0 50%,#ebe6f3 50% 80%,#f6f3fa 80% 100%)">
           <div style="position:absolute;left:0;top:5px;height:8px;width:${v}%;background:#2b1150"></div>
           <div title="Target ${target}%" style="position:absolute;top:2px;bottom:2px;width:3px;left:calc(${target}% - 1px);background:${v >= target ? '#14b8a6' : '#ef4444'}"></div>
         </div>
-        <div class="text-[10px] text-slate-400 mt-0.5">Target ${target}% &bull; ${sub}</div></div>`;
+        <div class="text-xs text-slate-400 mt-0.5">Target ${target}% &bull; ${sub}</div></div>`;
       const bulletsHtml = bullet('Sites on time (SLA)', slaPct, TARGETS.sla, `${onTime} of ${total} sites`) +
         bullet('Finished sites accepted', pctOf(cnt.delivered, finishedAll), TARGETS.acceptance, `${cnt.delivered} of ${finishedAll} finished`);
 
@@ -1483,11 +1909,9 @@
         <div class="${anim ? 'lp-anim' : ''} space-y-5">
           ${chipsBar}
           ${section('Rollout Performance')}
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <div class="lp-card p-5 lg:col-span-7">
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">${gauges}</div>
-            </div>
-            <div class="lp-card p-5 lg:col-span-5">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">${lpView === 'funnel' ? funnelCard : cgaCard + startedCard + notCard}</div>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">${lpView === 'funnel' ? '' : cwfCard + accCard}
+            <div class="lp-card p-5 lg:col-span-6">
               <div class="text-sm font-bold text-slate-800 mb-3">Site status distribution</div>
               <div class="flex flex-col sm:flex-row items-center gap-5">
                 <div class="relative w-40 h-40 shrink-0">
@@ -1497,21 +1921,15 @@
                   </svg>
                   <div class="absolute inset-0 flex flex-col items-center justify-center">
                     <div class="text-4xl font-extrabold text-slate-900" data-count="${total}">0</div>
-                    <div class="text-[10px] uppercase tracking-wider text-slate-500">sites</div>
+                    <div class="text-xs uppercase tracking-wider text-slate-500">sites</div>
                   </div>
                 </div>
                 <div class="w-full space-y-2">${legend}</div>
               </div>
             </div>
+            ${lpView === 'funnel' ? `<div class="lg:col-span-6">${powerCard}</div>` : ''}
           </div>
-
-          <div class="grid grid-cols-2 lg:grid-cols-5 gap-4 items-stretch">
-            ${stat('CGA Received', total, 'All sites in the tracker', C.cga, 100, null, wkSeries(rows.map(r => r.site.cgaDate)))}
-            ${stat('Started', started, 'of CGA sites', C.started, pct(started), list(r => !!r.site.startDate), wkSeries(rows.map(r => r.site.startDate)))}
-            ${stat('Not Started Yet', cnt.notStarted, 'of CGA sites', C.notStarted, pct(cnt.notStarted), list(r => !r.site.startDate))}
-            ${stat('Finished', finishedAll, 'of CGA sites', C.finished, pct(finishedAll), list(r => !!r.site.finishDate), wkSeries(rows.map(r => r.site.finishDate)))}
-            ${stat('Accepted', cnt.delivered, 'of CGA sites', C.delivered, pct(cnt.delivered), list(r => r.site.finishDate && acceptanceInfo(r.site).accepted), wkSeries(rows.map(r => { const v = accAcceptedVisit(r.site.acceptance); return v ? v.date : null; })))}
-          </div>
+          ${lpView === 'funnel' ? '' : powerCard}
 
           ${section('Weekly Progress &amp; SLA Health')}
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -1532,7 +1950,7 @@
                   </svg>
                   <div class="absolute inset-0 flex flex-col items-center justify-center">
                     <div class="text-3xl font-extrabold" style="color:${slaColor}"><span data-count="${slaPct}">0</span>%</div>
-                    <div class="text-[10px] uppercase tracking-wider text-slate-500">on time</div>
+                    <div class="text-xs uppercase tracking-wider text-slate-500">on time</div>
                   </div>
                 </div>
                 <div class="flex-1 space-y-2">${slaRows}</div>
@@ -1540,83 +1958,33 @@
               ${worst ? `<button type="button" onclick="landingGo('${worst.site.id}')" class="lp-worst"><span>Highest delay</span><b>${accEsc(worst.site.siteId)} &bull; ${worst.m.totalDelay}d</b></button>` : `<div class="lp-worst ok"><span>No delayed sites</span><b>All within SLA</b></div>`}
             </div>
           </div>
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <div class="lp-card p-5 lg:col-span-8">
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                <div class="text-sm font-bold text-slate-800">Total sites vs delayed sites &mdash; Stage 1 (CGA to Start)</div>
-                <div class="flex flex-wrap gap-1.5">${dc1.legend}</div>
-              </div>
-              ${dc1.chart}
-            </div>
-            <div class="lg:col-span-4 flex">${stage1Card}</div>
-          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">${delayCards}</div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <div class="lp-card p-5 lg:col-span-8">
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                <div class="text-sm font-bold text-slate-800">Total sites vs delayed sites &mdash; Stage 2 (Start to Finish)</div>
-                <div class="flex flex-wrap gap-1.5">${dc2.legend}</div>
-              </div>
-              ${dc2.chart}
-            </div>
-            <div class="lg:col-span-4 flex">${stage2Card}</div>
-          </div>
-
-          ${section('Performance by Site Type')}
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-            <div class="lp-card p-5 lg:col-span-5">
-              <div class="text-sm font-bold text-slate-800 mb-2">Performance by site type</div>
-              ${radarHtml}
-              <div class="flex flex-wrap justify-center gap-4 mt-1">${radarLegend}</div>
-            </div>
-            <div class="lg:col-span-7 flex flex-col gap-4">
-            <div class="lp-card p-5">
-              <div class="text-sm font-bold text-slate-800 mb-3">The numbers behind the radar</div>
-              <div style="overflow-x:auto"><table class="w-full text-xs"><thead><tr class="text-[10px] uppercase tracking-wider text-slate-500"><th class="text-left py-1">Type</th>${radarAxes.map(a => `<th>${a}</th>`).join('')}</tr></thead><tbody>${typeTable}</tbody></table></div>
-              <div class="text-[11px] text-slate-500 mt-3 leading-relaxed">Started and Finished are % of the type's sites. On time is % of the <b>started</b> sites that are still within their SLA (sites not started yet are not counted). Accepted is % of finished sites. PAC is % of accepted sites. Follows the month filter (not the type filter).</div>
-            </div>
-            ${powerCard}
-            ${riskCard}
-            </div>
-          </div>
-
-          ${section('Needs Attention, Aging &amp; Deduction')}
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <div class="lp-card p-4 lg:col-span-5">
+          ${section('Performance by Site Type / Category')}
+          <div class="lp-tabs">${[['type', 'By site type'], ['category', 'By site category']].map(([v, n]) => `<button type="button" class="${lpPerf === v ? 'on' : ''}" onclick="lpSetPerf('${v}')">${n}</button>`).join('')}</div>
+          ${lpPerf === 'type' ? typePerf : catPerf}
+          ${section('Needs Attention &amp; At Risk')}
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+            <div class="lp-card p-4">
               <div class="flex items-center justify-between mb-3">
                 <div class="text-sm font-bold text-slate-800">Needs attention</div>
                 <span class="lp-chip"><b>${attn.length}</b> sites</span>
               </div>
               <div class="space-y-1">${attnHtml}</div>
             </div>
-            <div class="lp-card p-4 lg:col-span-4">
-              <div class="text-sm font-bold text-slate-800 mb-3">How long sites have been waiting</div>
-              ${ageStages}
-              <div class="flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-slate-500">${ageLegend}</div>
-            </div>
-            <div class="lp-card p-4 lg:col-span-3">
-              <div class="text-sm font-bold text-slate-800 mb-3">Deduction exposure</div>
-              <div class="text-4xl font-extrabold leading-none" style="color:${dedCol}">${dedRun.length}</div>
-              <div class="text-[11px] text-slate-500 mt-1">sites with a running deduction</div>
-              <div class="grid grid-cols-2 gap-2 mt-3 text-center">
-                <div class="lp-pill"><b>${dedAvg}%</b><span>Average</span></div>
-                <div class="lp-pill"><b>${dedMax}%</b><span>Highest</span></div>
-                <div class="lp-pill"><b>${dedNext}</b><span>Rise next week</span></div>
-                <div class="lp-pill"><b>${dedAcc.length}</b><span>Accepted w/ deduction</span></div>
-              </div>
-            </div>
+            ${riskCard}
           </div>
 
           ${section('Cycle Time, Cash &amp; Targets')}
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <div class="lp-card p-4 lg:col-span-5">
               <div class="text-sm font-bold text-slate-800 mb-1">Cycle time &mdash; average days per stage</div>
-              <div class="text-[11px] text-slate-500 mb-3">Last 30 days vs all finished sites</div>
+              <div class="text-xs text-slate-500 mb-3">Last 30 days vs all finished sites</div>
               ${cycleHtml}
             </div>
             <div class="lp-card p-4 lg:col-span-4">
               <div class="text-sm font-bold text-slate-800 mb-1">Cash pipeline</div>
-              <div class="text-[11px] text-slate-500 mb-3">From accepted visit to PAC to invoice</div>
+              <div class="text-xs text-slate-500 mb-3">From accepted visit to PAC to invoice</div>
               ${cashHtml}
             </div>
             <div class="lp-card p-4 lg:col-span-3">
@@ -1630,12 +1998,12 @@
             <div class="lp-card p-5 space-y-4 lg:col-span-4">
               <div class="text-sm font-bold text-slate-800">Rollout pipeline</div>
               ${funnel}
-              <p class="text-[11px] text-slate-400 pt-1">Started, Finished and Accepted are counted from all CGA sites.</p>
+              <p class="text-xs text-slate-400 pt-1">Started, Finished and Accepted are counted from all CGA sites.</p>
             </div>
             <div class="lp-card p-5 space-y-4 lg:col-span-4">
               <div class="text-sm font-bold text-slate-800">Progress by site type</div>
               ${typeRows}
-              <div class="flex flex-wrap gap-x-3 gap-y-1 pt-1 text-[10px] text-slate-500">
+              <div class="flex flex-wrap gap-x-3 gap-y-1 pt-1 text-xs text-slate-500">
                 ${segs.map(x => `<span class="flex items-center gap-1"><i style="width:8px;height:8px;border-radius:2px;background:${x.color};display:inline-block"></i>${x.label}</span>`).join('')}
               </div>
             </div>
@@ -1654,6 +2022,7 @@
             </div>
           </div>
         </div>`;
+      lpBuildTabs(body);
       lpCountUp(body, anim);
     }
     // ================= /Landing overview =================
@@ -1735,7 +2104,7 @@
         if (n.id === notesEditId) {
           return `
           <div class="rounded-xl border-2 border-purple-300 bg-purple-50/40 p-3.5">
-            <div class="text-[11px] text-slate-500 mb-2">${meta}</div>
+            <div class="text-xs text-slate-500 mb-2">${meta}</div>
             <textarea id="noteEdit" rows="4" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">${accEsc(n.text)}</textarea>
             <div class="flex justify-end gap-2 mt-2">
               <button onclick="cancelEditNote()" class="px-3 py-1.5 text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-lg">Cancel</button>
@@ -1746,10 +2115,10 @@
         return `
           <div class="rounded-xl border border-slate-200 border-l-4 border-l-purple-400 bg-slate-50/70 p-3.5">
             <div class="flex items-start justify-between gap-3">
-              <div class="text-[11px] text-slate-500">${meta}</div>
+              <div class="text-xs text-slate-500">${meta}</div>
               <div class="flex gap-3 shrink-0">
-                <button onclick="startEditNote('${n.id}')" class="text-[11px] font-semibold text-slate-500 hover:text-purple-700">Edit</button>
-                <button onclick="deleteNote('${n.id}')" class="text-[11px] font-semibold text-slate-500 hover:text-rose-600">Delete</button>
+                <button onclick="startEditNote('${n.id}')" class="text-xs font-semibold text-slate-500 hover:text-purple-700">Edit</button>
+                <button onclick="deleteNote('${n.id}')" class="text-xs font-semibold text-slate-500 hover:text-rose-600">Delete</button>
               </div>
             </div>
             <p class="text-sm text-slate-800 mt-1.5 whitespace-pre-wrap leading-relaxed">${accEsc(n.text)}</p>
@@ -1956,7 +2325,7 @@
       const opt = (val, title, sub) => `
         <button type="button" onclick="accSetStatus('${val}')" class="acc-opt ${d.status === val ? 'acc-opt-on' : ''}">
           <span class="font-bold text-sm">${title}</span>
-          <span class="text-[11px] opacity-70">${sub}</span>
+          <span class="text-xs opacity-70">${sub}</span>
         </button>`;
 
       const patOptions = r => `
@@ -1973,7 +2342,7 @@
           <div class="rounded-xl border border-slate-200 border-l-4 ${border} bg-slate-50/70 p-3.5">
             <div class="flex items-center justify-between mb-2">
               <span class="font-bold text-slate-800">${accVisitName(i)}</span>
-              ${i > 0 && isLast ? `<button type="button" onclick="accRemoveVisit(${i})" class="text-[11px] text-rose-600 hover:underline">Remove</button>` : ''}
+              ${i > 0 && isLast ? `<button type="button" onclick="accRemoveVisit(${i})" class="text-xs text-rose-600 hover:underline">Remove</button>` : ''}
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
@@ -1985,7 +2354,7 @@
                 <select onchange="accSetVisit(${i}, 'result', this.value)" class="${inputCls}">${patOptions(v.result)}</select>
               </div>
             </div>
-            ${repeat ? `<p class="mt-2 text-[11px] text-amber-700">The next visit row was added below. The cycle repeats until the PAT is Accepted.</p>` : ''}
+            ${repeat ? `<p class="mt-2 text-xs text-amber-700">The next visit row was added below. The cycle repeats until the PAT is Accepted.</p>` : ''}
           </div>`;
       }).join('');
 
@@ -2017,7 +2386,7 @@
         <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-3">
           <div>
             <div class="font-bold text-emerald-800 text-sm">PAC &amp; Invoice</div>
-            <p class="text-[11px] text-slate-500 mt-0.5">Fill each field when the document arrives &mdash; you can save now and come back to complete it later.</p>
+            <p class="text-xs text-slate-500 mt-0.5">Fill each field when the document arrives &mdash; you can save now and come back to complete it later.</p>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
@@ -2206,7 +2575,7 @@
                 <span class="w-3 h-3 rounded-full ${ev.dot} ring-4 ring-white absolute -left-[27px] top-1"></span>
                 <div class="flex flex-wrap items-center gap-2">
                   <span class="font-bold text-slate-900">${ev.date}</span>
-                  <span class="px-2 py-0.5 text-[11px] font-bold rounded ${ev.badgeClass}">${ev.badge}</span>
+                  <span class="px-2 py-0.5 text-xs font-bold rounded ${ev.badgeClass}">${ev.badge}</span>
                   <span class="font-semibold text-slate-800">${ev.title}</span>
                 </div>
                 ${ev.detail ? `<p class="text-slate-600 mt-1 leading-relaxed">${ev.detail}</p>` : ''}
@@ -2393,7 +2762,7 @@
                 <span class="w-3 h-3 rounded-full bg-blue-600 ring-4 ring-white absolute -left-[27px] top-1"></span>
                 <div class="flex flex-wrap items-center gap-2">
                   <span class="font-bold text-slate-900">${ev.date}</span>
-                  <span class="px-2 py-0.5 text-[11px] font-bold rounded ${ev.badgeClass}">${ev.badge}</span>
+                  <span class="px-2 py-0.5 text-xs font-bold rounded ${ev.badgeClass}">${ev.badge}</span>
                   <span class="font-semibold text-slate-800">${ev.title}</span>
                 </div>
                 <p class="text-slate-600 mt-1 leading-relaxed">${ev.detail}</p>
@@ -2401,6 +2770,8 @@
             `).join('')}
           </div>
         </div>
+
+        ${siteLogHtml(site)}
       `;
 
       openModal('historyModal');
@@ -2650,17 +3021,17 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
-                <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Stop Start Date *</label>
+                <label class="block text-xs font-semibold text-slate-600 mb-0.5">Stop Start Date *</label>
                 <input type="date" value="${st.startDate || ''}" onchange="updateDraftStop(${idx}, 'startDate', this.value)" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white" />
               </div>
               <div>
-                <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Resume Date (Leave empty if still active)</label>
+                <label class="block text-xs font-semibold text-slate-600 mb-0.5">Resume Date (Leave empty if still active)</label>
                 <input type="date" value="${st.endDate || ''}" onchange="updateDraftStop(${idx}, 'endDate', this.value)" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white" />
               </div>
             </div>
 
             <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Stop Reason / Justification Note *</label>
+              <label class="block text-xs font-semibold text-slate-600 mb-0.5">Stop Reason / Justification Note *</label>
               <input type="text" value="${(st.reason || '').replace(/"/g, '&quot;')}" oninput="updateDraftStop(${idx}, 'reason', this.value)" placeholder="Enter stop reason..." class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white" />
             </div>
           </div>
@@ -2754,6 +3125,171 @@
         renderSites();
         showToast(`Deleted site ${site.siteId}.`);
       }
+    }
+
+    /* ---------- Site edit log (who changed what) ---------- */
+    function siteLogDiff(o, n) {
+      const out = [];
+      const fields = { siteId: 'Site ID', type: 'Site type', cgaDate: 'CGA date', startDate: 'Start date', finishDate: 'Finish date', power: 'Power connection',
+        city: 'City', typeLabel: 'Type (sheet)', option: 'Option', category: 'Site Category', structure: 'Structure', address: 'Address / LE name',
+        otherId: 'Other Operator ID', status: 'Status', lat: 'Lat', lng: 'Long' };
+      Object.keys(fields).forEach(k => {
+        const a = String(o[k] || ''), b = String(n[k] || '');
+        if (a === b) return;
+        out.push(!a ? `${fields[k]} set to ${b}` : (!b ? `${fields[k]} cleared (was ${a})` : `${fields[k]}: ${a} → ${b}`));
+      });
+      const kind = s => s.type === 'JUSTIFIED' ? 'justified' : 'unjustified';
+      const os = o.stops || [], ns = n.stops || [];
+      for (let i = 0; i < Math.max(os.length, ns.length); i++) {
+        const a = os[i], b = ns[i], no = `Stop #${i + 1}`;
+        if (!a) out.push(`${no} added (${kind(b)}) from ${b.startDate}${b.endDate ? ' to ' + b.endDate : ''}${b.reason ? ' - ' + b.reason : ''}`);
+        else if (!b) out.push(`${no} removed (${kind(a)}, from ${a.startDate})`);
+        else {
+          if (a.type !== b.type) out.push(`${no} type: ${kind(a)} → ${kind(b)}`);
+          if ((a.startDate || '') !== (b.startDate || '')) out.push(`${no} stop date: ${a.startDate} → ${b.startDate}`);
+          if ((a.endDate || '') !== (b.endDate || '')) out.push(!a.endDate ? `${no} resumed on ${b.endDate}` : `${no} resume date: ${a.endDate} → ${b.endDate || 'open'}`);
+          if ((a.reason || '') !== (b.reason || '')) out.push(`${no} reason: "${a.reason || ''}" → "${b.reason || ''}"`);
+        }
+      }
+      return out;
+    }
+
+    // Compares with the last saved copy (which also holds the team's synced changes)
+    function logSiteChanges() {
+      let prev;
+      try { prev = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) { return; }
+      if (!Array.isArray(prev)) return;
+      const before = new Map(prev.map(s => [s.id, s]));
+      const at = accNowStamp(), by = accCurrentUser();
+      sites.forEach(s => {
+        const o = before.get(s.id);
+        const texts = o ? siteLogDiff(o, s) : [`Site added (CGA date ${s.cgaDate})`];
+        if (texts.length) s.log = (s.log || []).concat(texts.map(text => ({ at, by, text }))).slice(-200);
+      });
+    }
+
+    function siteLogHtml(site) {
+      const log = site.log || [];
+      const rows = log.length
+        ? log.slice().reverse().map(e => `<tr class="border-t border-slate-200"><td class="px-3 py-2 font-medium whitespace-nowrap">${accEsc(e.at)}</td><td class="px-3 py-2 text-slate-600">${accEsc(e.by) || '—'}</td><td class="px-3 py-2">${accEsc(e.text)}</td></tr>`).join('')
+        : '<tr><td colspan="3" class="px-3 py-4 text-center text-slate-400 italic">No edits recorded yet.</td></tr>';
+      return `<div><h4 class="font-bold text-slate-900 text-sm mb-2">Edit Log (${log.length})</h4>
+        <div class="border border-slate-200 rounded-xl overflow-x-auto"><table class="w-full text-left border-collapse">
+        <thead class="bg-slate-100 text-slate-700 font-semibold"><tr><th class="px-3 py-2">When</th><th class="px-3 py-2">By</th><th class="px-3 py-2">Change</th></tr></thead>
+        <tbody>${rows}</tbody></table></div></div>`;
+    }
+
+    // ================= Delay Evidence Report =================
+    function openEvidenceReport(internalId) {
+      const site = sites.find(s => s.id === internalId);
+      if (!site) return;
+      const m = calculateSiteMetrics(site), today = todayISO(), E = accEsc;
+      const type = SLA_CONFIG[site.type] ? SLA_CONFIG[site.type].label : site.type;
+      const interim = !site.finishDate;
+      const stageName = s => s === 'STAGE1' ? 'Stage 1 (CGA to Start)' : 'Stage 2 (Start to Finish)';
+      const stageEnd = s => s === 'STAGE1' ? (site.startDate || today) : (site.finishDate || today);
+      const stops = site.stops.slice().sort((a, b) => String(a.startDate).localeCompare(String(b.startDate)))
+        .map(st => Object.assign({}, st, { end: st.endDate || stageEnd(st.stage), open: !st.endDate }))
+        .map(st => Object.assign(st, { days: diffDays(st.startDate, st.end) }));
+
+      /* Points to fix before the report is sent */
+      const warnings = [];
+      stops.forEach((st, i) => {
+        if (!String(st.reason || '').trim()) warnings.push(`Stop #${i + 1} has no recorded reason.`);
+        if (st.open && !site.finishDate) warnings.push(`Stop #${i + 1} is still open and counted up to today.`);
+        stops.slice(i + 1).forEach((o, k) => {
+          if (o.stage === st.stage && o.startDate < st.end) warnings.push(`Stops #${i + 1} and #${i + k + 2} overlap, so shared days may be counted twice.`);
+        });
+      });
+
+      const table = (head, rows) => `<table><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
+      const tr = (cells, cls) => `<tr class="${cls || ''}">${cells.map(c => `<td dir="auto">${c}</td>`).join('')}</tr>`;
+      const s2 = !!site.startDate;
+
+      const stageRows = [
+        tr(['Stage 1', E(site.cgaDate || '-'), E(site.startDate || 'Ongoing'), m.stage1Gross, m.stage1Justified, m.stage1Unjustified, m.stage1Net, SLA_EXTRA_DAYS, m.stage1Delay]),
+        tr(['Stage 2', E(site.startDate || '-'), E(site.finishDate || (s2 ? 'Ongoing' : '-')), s2 ? m.stage2Gross : '-', s2 ? m.stage2Justified : '-', s2 ? m.stage2Unjustified : '-', s2 ? m.stage2Net : '-', m.baseSla, s2 ? m.stage2Delay : '-']),
+        tr(['Total', '', '', m.stage1Gross + m.stage2Gross, m.stage1Justified + m.stage2Justified, m.stage1Unjustified + m.stage2Unjustified, m.totalNet, m.slaTarget, m.totalDelay], 'ev-total')
+      ];
+
+      const stopRows = stops.map((st, i) => tr([i + 1, stageName(st.stage), st.type === 'JUSTIFIED' ? 'Justified' : 'Unjustified', E(st.startDate), st.open ? 'Open' : E(st.endDate), st.days, E(st.reason || '-'), st.type === 'JUSTIFIED' ? 'Excluded from days' : 'Counted']));
+
+      const events = [];
+      const add = (date, text) => { if (date) events.push({ date, text }); };
+      add(site.cgaDate, 'CGA issued - SLA clock starts');
+      add(site.startDate, 'Execution started');
+      stops.forEach((st, i) => {
+        add(st.startDate, `Stop #${i + 1} (${st.type === 'JUSTIFIED' ? 'justified' : 'unjustified'}): ${E(st.reason || '-')}`);
+        add(st.endDate, `Work resumed after stop #${i + 1}`);
+      });
+      add(site.finishDate, 'Site finished');
+      const acc = site.acceptance, info = acceptanceInfo(site);
+      const RES = { ACCEPTED: 'Accepted', ACCEPTED_WITH_COMMENTS: 'Accepted with comments', REJECTED: 'Rejected' };
+      if (info.set) {
+        add(info.onAirDate, 'On-Air');
+        (acc.visits || []).forEach((v, i) => add(v.date, `Acceptance visit ${i + 1}: ${RES[v.result] || 'PAT pending'}`));
+        add(info.pacDate, 'PAC issued');
+      }
+      events.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+
+      const ref = `DER-${site.siteId}-${today.replace(/-/g, '')}`;
+      const logo = document.querySelector('img[data-logo]');
+
+      let el = document.getElementById('evidence');
+      if (!el) { el = document.createElement('div'); el.id = 'evidence'; document.body.appendChild(el); }
+      el.innerHTML = `
+        <div class="ev-bar">
+          <button type="button" class="ev-primary" onclick="printEvidence()">Print / Save as PDF</button>
+          <button type="button" onclick="closeEvidence()">Close</button>
+        </div>
+        ${warnings.length ? `<div class="ev-warn"><b>Review before sending (not printed):</b><br>${warnings.join('<br>')}</div>` : ''}
+        <div class="ev-page">
+          <header>
+            ${logo && logo.getAttribute('src') ? `<img src="${logo.getAttribute('src')}" alt="">` : ''}
+            <div><h1>Delay Evidence Report</h1><p>${E(site.siteId)} &bull; ${E(type)}</p></div>
+            <div class="ev-ref">Ref: ${E(ref)}<br>Date: ${today}<br>${accCurrentUser() ? 'Prepared by: ' + E(accCurrentUser()) : ''}</div>
+          </header>
+          ${interim ? `<div class="ev-interim">INTERIM REPORT - the site is not finished, figures are as of ${today} and still running.</div>` : ''}
+          <div class="ev-kpis">
+            <div><b>${m.slaTarget}d</b><span>Allowed (SLA)</span></div>
+            <div><b>${m.totalNet}d</b><span>Net days used</span></div>
+            <div class="${m.totalDelay ? 'bad' : ''}"><b>${m.totalDelay}d</b><span>Total delay</span></div>
+            <div class="${m.deductionPct ? 'bad' : ''}"><b>${m.deductionPct}%</b><span>Deduction</span></div>
+          </div>
+          <h2>1. Stage analysis (days)</h2>
+          ${table(['Stage', 'From', 'To', 'Gross', 'Justified', 'Unjustified', 'Net', 'Allowed', 'Delay'], stageRows)}
+          <p class="ev-note">Stage delays are shown for tracking. The deduction is based on the combined total only.</p>
+          <h2>2. Work stoppages</h2>
+          ${stops.length ? table(['#', 'Stage', 'Type', 'From', 'To', 'Days', 'Reason', 'Effect'], stopRows) : '<p>No stoppages recorded.</p>'}
+          <h2>3. Chronological record</h2>
+          ${table(['Date', 'Event'], events.map(e => tr([E(e.date), e.text])))}
+          <h2>4. Calculation basis</h2>
+          <ul>
+            <li>Net days = elapsed days minus justified stoppage days.</li>
+            <li>Allowed days = ${m.baseSla} (${E(type)}) + ${SLA_EXTRA_DAYS} mobilization = ${m.slaTarget}.</li>
+            <li>Delay = ${m.totalNet} - ${m.slaTarget} = ${m.totalDelay} day(s) (never below zero).</li>
+            <li>Deduction = 2% per delay week (rounded to the nearest week), maximum 10%: ${m.roundedWeeks} week(s) = ${m.deductionPct}%.</li>
+          </ul>
+          ${info.set ? `<h2>5. Acceptance</h2><p>Status: <b>${E(info.label)}</b>. Delay after the ${ACC_GRACE_DAYS}-day grace period from On-Air: <b>${info.delay === null ? '-' : info.delay + ' day(s)'}</b>${info.running ? ' (still running)' : ''}; acceptance deduction: <b>${info.pct}%</b>.</p>` : ''}
+          <div class="ev-sign">
+            <div>Prepared by</div><div>Project Manager (Owner)</div><div>Contractor acknowledgement</div>
+          </div>
+        </div>`;
+      el.style.display = 'block';
+      el.scrollTop = 0;
+      document.body.style.overflow = 'hidden';
+    }
+    function closeEvidence() {
+      const el = document.getElementById('evidence'); if (el) el.style.display = 'none';
+      document.body.style.overflow = '';
+    }
+    function printEvidence() {
+      const title = document.title, ref = document.querySelector('#evidence .ev-ref');
+      if (ref) document.title = ref.textContent.trim().split(/\s+/)[1];   // default PDF file name
+      document.body.classList.add('ev-printing');
+      const done = () => { document.body.classList.remove('ev-printing'); document.title = title; window.removeEventListener('afterprint', done); };
+      window.addEventListener('afterprint', done);
+      window.print();
     }
 
     function openModal(id) {
@@ -2955,7 +3491,7 @@
 
     function lpHover(card, open) {
       if (!window.matchMedia('(hover: hover)').matches) return;
-      const d = card.querySelector('details');
+      const d = card.matches('details') ? card : card.querySelector('details');
       if (d) d.open = open;
     }
 
@@ -3217,15 +3753,16 @@
 
         return `
           <div class="bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition">
-            <div class="px-5 py-3.5 bg-slate-50/80 border-b border-slate-200/80 rounded-t-xl flex flex-wrap items-center justify-between gap-3">
+            <div class="px-5 py-3.5 bg-slate-50/80 border-b border-slate-200/80 rounded-t-xl flex flex-wrap items-center justify-between gap-3 site-head">
               <div class="flex flex-wrap items-center gap-2.5">
                 <span class="text-base font-bold text-slate-900">${site.siteId}</span>${mapsLink(site)}${powerBadge(site)}
                 <span class="px-2 py-0.5 text-xs font-semibold rounded bg-blue-100 text-blue-800">${SLA_CONFIG[site.type].label} (SLA: ${m.slaTarget}d)</span>
                 ${statusBadge}
               </div>
 
-              <div class="flex flex-wrap items-center gap-1.5">
+              <div class="flex flex-wrap items-center gap-1.5 site-actions">
                 ${actionButtons}
+                <button onclick="openEvidenceReport('${site.id}')" class="px-2.5 py-1.5 text-xs font-semibold bg-purple-100 hover:bg-purple-200 text-purple-900 rounded-lg transition" title="Delay evidence report (print / PDF)">Delay Report</button>
                 <button onclick="openHistoryModal('${site.id}')" class="px-2.5 py-1.5 text-xs font-semibold bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-lg transition flex items-center gap-1" title="View Site Timeline & Stop History">
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                   History (${site.stops.length})
@@ -3239,7 +3776,7 @@
                 </button>
               </div>
 
-              <div class="w-full flex flex-wrap items-stretch gap-2 pt-2.5 border-t border-dashed border-slate-300">
+              <div class="w-full flex flex-wrap items-stretch gap-2 pt-2.5 border-t border-dashed border-slate-300 site-pen">
                 ${penaltyBadge}
               </div>
             </div>
@@ -3326,7 +3863,7 @@
       ['city', 'City', 'City', 'text'],
       ['typeLabel', 'Type (as in sheet)', 'Type', 'text'],
       ['option', 'Option', 'Option', 'text'],
-      ['category', 'Site Category', 'Site Category', 'text'],
+      ['category', 'Site Category', 'Site Category', 'select'],
       ['structure', 'Structure', 'Structure', 'text'],
       ['address', 'Address / LE name', 'Address/ LE name', 'text'],
       ['otherId', 'Other Operator ID', 'Other Operator ID', 'text'],
@@ -3335,7 +3872,7 @@
       ['lat', 'Lat', 'Lat', 'text'],
       ['lng', 'Long', 'Long', 'text']
     ];
-    const SHEET_SELECTS = { power: ['Connected', 'Not connected'] };
+    const SHEET_SELECTS = { power: ['Connected', 'Not connected'], category: ['Inbound', 'List of 700', 'Others'] };
     let sheetSiteId = null;
 
     function openSheetData(id) {
@@ -3358,7 +3895,13 @@
           input.type = kind;
         }
         input.id = 'sheet_' + key;
-        input.value = site[key] || '';
+        let current = site[key] || '';
+        if (kind === 'select' && current && !SHEET_SELECTS[key].includes(current)) {
+          const match = SHEET_SELECTS[key].find(o => o.toLowerCase() === current.trim().toLowerCase());
+          if (match) current = match;
+          else input.add(new Option(current + ' (old value)', current));
+        }
+        input.value = current;
         input.className = 'mt-1 w-full px-3 py-2 text-sm font-normal border border-slate-300 rounded-lg';
         wrap.appendChild(input);
         box.appendChild(wrap);
